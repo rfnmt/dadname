@@ -1,0 +1,11 @@
+# The command `aiw run <id>` launches, in the task's own worktree, in the background.
+# One line. Placeholders:
+#   {prompt}  a ready-quoted instruction to work the task (do not add quotes around it)
+#   {id}      the task id, e.g. T-003
+#   {task}    the task file path, relative to the worktree
+#
+# Uncomment one and adapt it to your setup. A headless agent cannot ask for
+# permission, so it needs to be allowed to edit files and to run your checks.
+#
+# claude -p {prompt} --permission-mode acceptEdits --allowedTools "Bash(.ai/bin/aiw *)" "Bash(git *)"
+# claude -p {prompt} --permission-mode auto

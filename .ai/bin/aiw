@@ -1,0 +1,609 @@
+#!/usr/bin/env python3
+"""aiw: task state for the AI task workflow. See .ai/WORKFLOW.md.
+
+Standard library only. Python 3.8+.
+"""
+import argparse
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+STATUSES = ["draft", "needs-me", "ready", "running", "done", "dropped"]
+RISKS = ["low", "medium", "high"]
+OPEN = ["needs-me", "ready", "running", "draft"]
+STALE_HOURS = 24
+
+
+def die(msg, code=1):
+    print(f"aiw: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def git(args, cwd):
+    try:
+        p = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, text=True)
+    except FileNotFoundError:
+        return 127, ""
+    return p.returncode, (p.stdout if p.returncode == 0 else p.stderr).strip()
+
+
+# ---------- locating things ----------
+
+def find_root(start):
+    start = Path(start).resolve()
+    rc, out = git(["rev-parse", "--show-toplevel"], start)
+    if rc == 0 and (Path(out) / ".ai").is_dir():
+        return Path(out)
+    for d in [start, *start.parents]:
+        if (d / ".ai" / "WORKFLOW.md").is_file():
+            return d
+    die("no .ai/ directory found here. Run the kit's install.sh in this repo first.")
+
+
+def worktrees(root):
+    """[(path, branch)] for every worktree of the repo; main checkout first."""
+    rc, out = git(["worktree", "list", "--porcelain"], root)
+    if rc != 0 or not out:
+        return [(Path(root), "")]
+    res, path, branch = [], None, ""
+    for line in out.splitlines() + [""]:
+        if line.startswith("worktree "):
+            path, branch = Path(line[9:]), ""
+        elif line.startswith("branch "):
+            branch = line[7:].replace("refs/heads/", "", 1)
+        elif not line and path is not None:
+            if path.is_dir():
+                res.append((path, branch))
+            path = None
+    return res or [(Path(root), "")]
+
+
+def config_dir():
+    base = os.environ.get("AIW_HOME") or os.path.join(
+        os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "ai-workflow")
+    return Path(base)
+
+
+def registry():
+    f = config_dir() / "projects"
+    if not f.is_file():
+        return []
+    return [Path(l.strip()) for l in f.read_text().splitlines() if l.strip()]
+
+
+def register(path):
+    path = Path(path).resolve()
+    items = registry()
+    if path in items:
+        return False
+    config_dir().mkdir(parents=True, exist_ok=True)
+    with open(config_dir() / "projects", "a") as f:
+        f.write(f"{path}\n")
+    return True
+
+
+# ---------- task files ----------
+
+FM = re.compile(r"\A---\n(.*?)\n---\n", re.S)
+
+
+def parse(path):
+    text = Path(path).read_text()
+    m = FM.match(text)
+    meta = {}
+    if m:
+        for line in m.group(1).splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                meta[k.strip()] = v.strip()
+    return meta, text
+
+
+def write_meta(path, **changes):
+    meta, text = parse(path)
+    m = FM.match(text)
+    if not m:
+        die(f"{path} has no front matter")
+    lines = m.group(1).splitlines()
+    for k, v in changes.items():
+        v = "" if v is None else str(v).replace("\n", " ").strip()
+        new = f"{k}: {v}".rstrip()
+        for i, line in enumerate(lines):
+            if line.split(":", 1)[0].strip() == k:
+                lines[i] = new
+                break
+        else:
+            lines.append(new)
+    Path(path).write_text("---\n" + "\n".join(lines) + "\n---\n" + text[m.end():])
+
+
+def section(text, name):
+    m = re.search(rf"^## {re.escape(name)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    return m.group(1).strip() if m else ""
+
+
+def append_to_section(path, name, line):
+    text = Path(path).read_text()
+    m = re.search(rf"^## {re.escape(name)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+    if not m:
+        text = text.rstrip("\n") + f"\n\n## {name}\n\n{line}\n"
+    else:
+        body = m.group(1).rstrip("\n")
+        text = text[:m.start(1)] + (body + "\n" if body.strip() else "\n") + line + "\n\n" + text[m.end(1):]
+    Path(path).write_text(text)
+
+
+def norm_id(s):
+    m = re.fullmatch(r"(?i)t?-?0*(\d+)", s.strip())
+    if not m:
+        die(f"not a task id: {s!r} (expected something like T-003 or 3)")
+    return f"T-{int(m.group(1)):03d}"
+
+
+def load_tasks(root):
+    """All tasks of a repo, one entry per id, across every worktree."""
+    best = {}
+    for wt, wt_branch in worktrees(root):
+        d = wt / ".ai" / "tasks"
+        if not d.is_dir():
+            continue
+        for f in d.glob("T-*.md"):
+            meta, text = parse(f)
+            tid = meta.get("id") or norm_id(f.name.split("-")[1])
+            t = {
+                "id": tid, "title": meta.get("title", f.stem), "status": meta.get("status", "draft"),
+                "risk": meta.get("risk", "medium"), "needs": meta.get("needs", ""),
+                "branch": meta.get("branch", ""), "base": meta.get("base", ""),
+                "path": f, "mtime": f.stat().st_mtime, "worktree": wt, "text": text,
+            }
+            # The copy on the task's own branch is the live one; otherwise newest wins.
+            t["_rank"] = (1 if t["branch"] and t["branch"] == wt_branch else 0, t["mtime"])
+            if tid not in best or t["_rank"] > best[tid]["_rank"]:
+                best[tid] = t
+    return sorted(best.values(), key=lambda t: t["id"])
+
+
+def get_task(root, tid):
+    tid = norm_id(tid)
+    for t in load_tasks(root):
+        if t["id"] == tid:
+            return t
+    die(f"no task {tid} in {root}")
+
+
+def age(mtime):
+    s = max(0, time.time() - mtime)
+    for unit, n in (("d", 86400), ("h", 3600), ("m", 60)):
+        if s >= n:
+            return f"{int(s // n)}{unit}"
+    return "now"
+
+
+def is_stale(t):
+    return t["status"] == "running" and time.time() - t["mtime"] > STALE_HOURS * 3600
+
+
+def commit_file(path, msg):
+    """Commit just this file, if it is tracked. Keeps the tree clean after done/drop."""
+    if os.environ.get("AIW_AUTOCOMMIT", "1") == "0":
+        return
+    path = Path(path)
+    rc, top = git(["rev-parse", "--show-toplevel"], path.parent)
+    if rc != 0:
+        return
+    rel = os.path.relpath(path.resolve(), Path(top).resolve())
+    if git(["ls-files", "--error-unmatch", rel], top)[0] != 0:
+        return
+    rc, out = git(["commit", "-q", "-m", msg, "--only", "--", rel], top)
+    if rc != 0:
+        print(f"aiw: note: could not commit {rel} ({out.splitlines()[-1] if out else 'git error'})", file=sys.stderr)
+
+
+# ---------- output ----------
+
+def bold(s):
+    return f"\033[1m{s}\033[0m" if sys.stdout.isatty() else s
+
+
+def print_rows(rows):
+    if not rows:
+        return
+    widths = [max(len(str(r[i])) for r in rows) for i in range(len(rows[0]) - 1)]
+    for r in rows:
+        print("  " + "  ".join(str(c).ljust(w) for c, w in zip(r, widths)) + "  " + str(r[-1]))
+
+
+def row(t, project=None):
+    state = t["needs"] or t["status"]
+    if is_stale(t):
+        state = "running (stale?)"
+    cols = [t["id"], t["risk"], state, age(t["mtime"]), t["title"]]
+    return ([project] if project else []) + cols
+
+
+RISK_ORDER = {"high": 0, "medium": 1, "low": 2}
+
+
+def grouped(tasks, show_all):
+    order = OPEN + (["done", "dropped"] if show_all else [])
+    for st in order:
+        group = [x for x in tasks if x[1]["status"] == st]
+        group.sort(key=lambda x: (RISK_ORDER.get(x[1]["risk"], 1), x[1]["mtime"]))
+        if group:
+            yield st, group
+
+
+# ---------- commands ----------
+
+def cmd_new(a, root):
+    d = root / ".ai" / "tasks"
+    d.mkdir(parents=True, exist_ok=True)
+    nums = [int(t["id"].split("-")[1]) for t in load_tasks(root)]
+    tid = f"T-{(max(nums) + 1 if nums else 1):03d}"
+    slug = re.sub(r"[^a-z0-9]+", "-", a.title.lower()).strip("-")[:40].strip("-") or "task"
+    tpl = (root / ".ai" / "templates" / "task.md").read_text()
+    title = a.title.replace("\n", " ").strip()
+    path = d / f"{tid}-{slug}.md"
+    path.write_text(tpl.replace("{id}", tid).replace("{title}", title).replace("{risk}", a.risk))
+    print(path)
+
+
+def cmd_list(a, root):
+    tasks = [(None, t) for t in load_tasks(root)]
+    any_ = False
+    for st, group in grouped(tasks, a.all):
+        any_ = True
+        print(bold(f"{st.upper()} ({len(group)})"))
+        print_rows([row(t) for _, t in group])
+    if not any_:
+        print("No open tasks. Create one with: aiw new \"<title>\"")
+
+
+def cmd_board(a, root_unused):
+    projects = registry()
+    if not projects:
+        die("no projects registered. Run `aiw register` inside each repo.")
+    tasks, missing = [], []
+    for p in projects:
+        if not (p / ".ai").is_dir():
+            missing.append(p)
+            continue
+        for t in load_tasks(p):
+            tasks.append((p.name, t))
+    if a.json:
+        out = [{"project": p, **{k: str(v) if isinstance(v, Path) else v
+                                 for k, v in t.items() if k not in ("text", "_rank")},
+                "stale": is_stale(t)} for p, t in tasks]
+        print(json.dumps(out, indent=2))
+        return
+    any_ = False
+    for st, group in grouped(tasks, a.all):
+        any_ = True
+        label = "NEEDS ME" if st == "needs-me" else st.upper()
+        print(bold(f"{label} ({len(group)})"))
+        print_rows([row(t, p) for p, t in group])
+        print()
+    if not any_:
+        print("Nothing open in any project.")
+    flight = sum(1 for _, t in tasks if t["status"] in ("ready", "running", "needs-me"))
+    cap = int(os.environ.get("AIW_WIP", "5"))
+    if flight > cap:
+        print(f"In flight: {flight}, over your cap of {cap}. Clear NEEDS ME before starting more.")
+    for p in missing:
+        print(f"(skipped {p}: no .ai/ directory)")
+
+
+def cmd_show(a, root):
+    t = get_task(root, a.id)
+    text = t["text"]
+    if a.all:
+        print(text)
+        return
+    print(bold(f"{t['id']}  {t['title']}"))
+    line = f"status: {t['status']}   risk: {t['risk']}"
+    if t["needs"]:
+        line += f"   needs: {t['needs']}"
+    print(line)
+    if t["branch"]:
+        base = t["base"] or "HEAD"
+        rc, stat = git(["diff", "--shortstat", f"{base}...{t['branch']}"], root)
+        print(f"branch: {t['branch']}" + (f"   diff:{' ' + stat if stat else ' none'}" if rc == 0 else ""))
+    print(f"file:   {t['path']}\n")
+    handoff = section(text, "Handoff")
+    questions = section(text, "Questions")
+    has_handoff = re.search(r"\*\*Result\*\*:[ \t]*\S", handoff)
+    if a.spec:
+        which = ["Spec"]
+    elif a.handoff or has_handoff:
+        which = ["Handoff"]
+    elif t["needs"].startswith("question"):
+        which = ["Questions"]
+    else:
+        which = ["Spec"] + (["Questions"] if questions and not questions.startswith("<") else [])
+    for name in which:
+        print(bold(f"## {name}"))
+        print(section(text, name) + "\n")
+
+
+def cmd_path(a, root):
+    print(get_task(root, a.id)["path"])
+
+
+def cmd_set(a, root):
+    t = get_task(root, a.id)
+    changes = {"status": a.status}
+    if a.status == "done" or a.status == "dropped":
+        die(f"use `aiw {'done' if a.status == 'done' else 'drop'} {t['id']}`; that decision is the human's")
+    changes["needs"] = (a.needs or "") if a.status == "needs-me" else ""
+    if a.status == "needs-me" and not a.needs:
+        die('needs-me requires --needs, e.g. --needs "review (low)"')
+    if a.risk:
+        changes["risk"] = a.risk
+    write_meta(t["path"], **changes)
+    print(f"{t['id']} -> {a.status}" + (f" ({a.needs})" if changes["needs"] else ""))
+
+
+def cmd_approve(a, root):
+    t = get_task(root, a.id)
+    if t["status"] not in ("needs-me", "draft"):
+        die(f"{t['id']} is {t['status']}; nothing is waiting on you")
+    if a.message:
+        stamp = time.strftime("%Y-%m-%d %H:%M")
+        append_to_section(t["path"], "From you", f"- {stamp}: {a.message.strip()}")
+    write_meta(t["path"], status="ready", needs="")
+    print(f"{t['id']} -> ready. Start it with: aiw run {t['id']}   (or in your agent: /task-run {t['id']})")
+
+
+def _close(a, root, status):
+    t = get_task(root, a.id)
+    write_meta(t["path"], status=status, needs="")
+    commit_file(t["path"], f"task {t['id']}: {status}")
+    print(f"{t['id']} -> {status}")
+    if t["branch"]:
+        main = worktrees(root)[0][0]
+        base = t["base"] or "your main branch"
+        merged = git(["merge-base", "--is-ancestor", t["branch"], t["base"] or "HEAD"], main)[0] == 0
+        wt = main / ".ai" / "worktrees" / t["id"]
+        if status == "done" and not merged:
+            print(f"Next: merge {t['branch']} into {base}" + (f", then: git worktree remove {wt}" if wt.is_dir() else ""))
+        elif wt.is_dir():
+            print(f"Clean up: git worktree remove {'--force ' if status == 'dropped' else ''}{wt}")
+
+
+def cmd_done(a, root):
+    _close(a, root, "done")
+
+
+def cmd_drop(a, root):
+    _close(a, root, "dropped")
+
+
+def _start(root, tid, here, force):
+    t = get_task(root, tid)
+    if t["status"] not in ("ready", "running") and not force:
+        die(f"{t['id']} is {t['status']}, not ready. Approve it first (aiw approve {t['id']}) or pass --force.")
+    slug = t["path"].stem.split("-", 2)[2] if t["path"].stem.count("-") >= 2 else "task"
+    branch = t["branch"] or f"task/{t['id']}-{slug}"
+    wts = worktrees(root)
+    main = wts[0][0]
+    if git(["rev-parse", "--verify", "-q", "HEAD"], main)[0] != 0:
+        die("this repository has no commits yet. Make an initial commit first.")
+    exists = git(["rev-parse", "--verify", "-q", f"refs/heads/{branch}"], main)[0] == 0
+
+    if here:
+        rc, cur = git(["branch", "--show-current"], root)
+        base = t["base"] or (cur if cur != branch else "")
+        if cur != branch:
+            rc, out = git(["switch", branch] if exists else ["switch", "-c", branch], root)
+            if rc != 0:
+                die(f"could not switch to {branch}: {out}")
+        dest_root = root
+        dest = root / ".ai" / "tasks" / t["path"].name
+        if t["path"].resolve() != dest.resolve():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(t["path"], dest)
+    else:
+        dest_root = None
+        for p, b in wts:
+            if b == branch:
+                dest_root = p
+        base = t["base"] or git(["branch", "--show-current"], main)[1] or git(["rev-parse", "HEAD"], main)[1]
+        if dest_root is None:
+            dest_root = Path(os.environ.get("AIW_WORKTREE_DIR") or main / ".ai" / "worktrees") / t["id"]
+            if dest_root.exists():
+                die(f"{dest_root} exists but is not a worktree on {branch}. Remove it and retry.")
+            dest_root.parent.mkdir(parents=True, exist_ok=True)
+            args = ["worktree", "add", str(dest_root), branch] if exists else \
+                   ["worktree", "add", "-b", branch, str(dest_root)]
+            rc, out = git(args, main)
+            if rc != 0:
+                die(f"git worktree add failed: {out}")
+            if not (dest_root / ".ai" / "WORKFLOW.md").is_file():
+                git(["worktree", "remove", "--force", str(dest_root)], main)
+                if not exists:
+                    git(["branch", "-D", branch], main)
+                die("the .ai/ kit is not committed yet, so a new worktree would not contain it. "
+                    "Commit the kit files (git add .ai .claude AGENTS.md CLAUDE.md && git commit) and retry.")
+        dest = dest_root / ".ai" / "tasks" / t["path"].name
+        src = t["path"]
+        if src.resolve() != dest.resolve():
+            # The task file travels with the task's branch: move it out of the
+            # checkout it was written in so the later merge is clean.
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dest)
+            src_top = t["worktree"]
+            rel = os.path.relpath(src, src_top)
+            if git(["ls-files", "--error-unmatch", rel], src_top)[0] != 0:
+                src.unlink()
+            elif git(["diff", "--quiet", "HEAD", "--", rel], src_top)[0] != 0:
+                git(["checkout", "HEAD", "--", rel], src_top)
+    write_meta(dest, status="running", needs="", branch=branch, base=base)
+    return get_task(root, tid), dest_root, dest
+
+
+def cmd_start(a, root):
+    t, dest_root, _ = _start(root, a.id, a.here, a.force)
+    print(f"{t['id']} -> running on {t['branch']}", file=sys.stderr)
+    print(dest_root)
+
+
+def agent_cmd(main):
+    cmd = os.environ.get("AIW_AGENT_CMD", "").strip()
+    f = main / ".ai" / "agent-cmd"
+    if not cmd and f.is_file():
+        for line in f.read_text().splitlines():
+            if line.strip() and not line.strip().startswith("#"):
+                cmd = line.strip()
+                break
+    return cmd
+
+
+def cmd_run(a, root):
+    main = worktrees(root)[0][0]
+    cmd = agent_cmd(main)
+    if not cmd:
+        die("no agent command configured. Put one line in .ai/agent-cmd (see README), "
+            "or use `aiw start` and launch your agent yourself.")
+    t, wt, dest = _start(root, a.id, False, a.force)
+    rel = os.path.relpath(dest, wt)
+    prompt = f"Read .ai/prompts/run.md and follow it for task {t['id']} ({rel})."
+    cmd = cmd.replace("{id}", t["id"]).replace("{task}", shlex.quote(rel)).replace("{prompt}", shlex.quote(prompt))
+    me = wt / ".ai" / "bin" / "aiw"
+    wrapped = f"{cmd}; rc=$?; {shlex.quote(sys.executable)} {shlex.quote(str(me))} _exited {t['id']} $rc"
+    log = wt.parent / f"{t['id']}.log"
+    with open(log, "ab") as out:
+        out.write(f"\n=== {time.strftime('%Y-%m-%d %H:%M:%S')} aiw run {t['id']} ===\n$ {cmd}\n".encode())
+        out.flush()
+        p = subprocess.Popen(wrapped, shell=True, cwd=str(wt), stdin=subprocess.DEVNULL,
+                             stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+    print(f"{t['id']} running in the background (pid {p.pid})")
+    print(f"  worktree: {wt}\n  log:      {log}")
+    print("It will show up under NEEDS ME on `aiw board` when it wants you.")
+
+
+def cmd_exited(a, root):
+    t = get_task(root, a.id)
+    if t["status"] == "running":
+        write_meta(t["path"], status="needs-me",
+                   needs=f"agent stopped without handoff (exit {a.rc}); see log")
+
+
+def cmd_verify(a, root):
+    script = root / ".ai" / "verify.sh"
+    if not script.is_file():
+        die("no .ai/verify.sh")
+    rc = subprocess.run(["sh", str(script)], cwd=str(root)).returncode
+    print(f"\nVERIFY: {'PASS' if rc == 0 else f'FAIL (exit {rc})'}")
+    sys.exit(rc)
+
+
+def cmd_register(a, root):
+    target = find_root(a.path) if a.path else root
+    main = worktrees(target)[0][0]
+    print(f"registered {main}" if register(main) else f"already registered: {main}")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="aiw", description="Task state for the AI task workflow.")
+    ap.add_argument("-p", "--project", help="act on a registered project by folder name instead of the current directory")
+    sub = ap.add_subparsers(dest="cmd", metavar="{new,list,board,show,path,set,approve,reply,start,run,done,drop,verify,register}")
+
+    s = sub.add_parser("new", help="create a task file (status: draft)")
+    s.add_argument("title")
+    s.add_argument("--risk", choices=RISKS, default="medium")
+    s.set_defaults(fn=cmd_new)
+
+    s = sub.add_parser("list", help="tasks in this project")
+    s.add_argument("-a", "--all", action="store_true", help="include done and dropped")
+    s.set_defaults(fn=cmd_list)
+
+    s = sub.add_parser("board", help="tasks across all registered projects, NEEDS ME first")
+    s.add_argument("-a", "--all", action="store_true")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_board)
+
+    s = sub.add_parser("show", help="what you need to read for a task right now")
+    s.add_argument("id")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--spec", action="store_true")
+    g.add_argument("--handoff", action="store_true")
+    g.add_argument("--all", action="store_true")
+    s.set_defaults(fn=cmd_show)
+
+    s = sub.add_parser("path", help="print a task file's path")
+    s.add_argument("id")
+    s.set_defaults(fn=cmd_path)
+
+    s = sub.add_parser("set", help="(agents) change status")
+    s.add_argument("id")
+    s.add_argument("status", choices=STATUSES)
+    s.add_argument("--needs", help='why the human is needed, e.g. "approve spec", "question: ...", "review (low)"')
+    s.add_argument("--risk", choices=RISKS)
+    s.set_defaults(fn=cmd_set)
+
+    for name, hlp in (("approve", "approve a spec; hand the task to an agent"),
+                      ("reply", "answer a question or send review feedback; hand the task back")):
+        s = sub.add_parser(name, help=hlp)
+        s.add_argument("id")
+        s.add_argument("-m", "--message", help="note for the agent, saved under 'From you'")
+        s.set_defaults(fn=cmd_approve)
+
+    s = sub.add_parser("start", help="create the task's branch and worktree; prints the worktree path")
+    s.add_argument("id")
+    s.add_argument("--here", action="store_true", help="branch in the current checkout instead of a new worktree")
+    s.add_argument("--force", action="store_true")
+    s.set_defaults(fn=cmd_start)
+
+    s = sub.add_parser("run", help="start + launch the configured agent in the background")
+    s.add_argument("id")
+    s.add_argument("--force", action="store_true")
+    s.set_defaults(fn=cmd_run)
+
+    s = sub.add_parser("done", help="accept a task")
+    s.add_argument("id")
+    s.set_defaults(fn=cmd_done)
+
+    s = sub.add_parser("drop", help="abandon a task")
+    s.add_argument("id")
+    s.set_defaults(fn=cmd_drop)
+
+    s = sub.add_parser("verify", help="run .ai/verify.sh")
+    s.set_defaults(fn=cmd_verify)
+
+    s = sub.add_parser("register", help="add this repo to the cross-project board")
+    s.add_argument("path", nargs="?")
+    s.set_defaults(fn=cmd_register)
+
+    s = sub.add_parser("_exited")
+    s.add_argument("id")
+    s.add_argument("rc")
+    s.set_defaults(fn=cmd_exited)
+
+    try:
+        import signal
+        signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+    except (ImportError, AttributeError, ValueError):
+        pass
+    a = ap.parse_args()
+    if not a.cmd:
+        a = ap.parse_args(["board"] if registry() else ["--help"])
+    if a.cmd == "board":
+        return a.fn(a, None)
+    if a.project:
+        matches = [p for p in registry() if p.name == a.project]
+        if len(matches) != 1:
+            die(f"{len(matches)} registered projects named {a.project!r}")
+        root = find_root(matches[0])
+    else:
+        root = find_root(os.getcwd())
+    a.fn(a, root)
+
+
+if __name__ == "__main__":
+    main()
