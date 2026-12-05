@@ -1,9 +1,9 @@
 ---
 id: T-001
 title: Scaffold Next.js and Payload CMS app with Postgres and Docker
-status: needs-me
+status: done
 risk: high
-needs: review (high)
+needs:
 branch: task/T-001-scaffold-next-js-and-payload-cms-app-wit
 base: main
 ---
