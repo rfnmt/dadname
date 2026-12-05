@@ -18,12 +18,6 @@ Entry format:
 
 ## Open
 
-### KI-1: TypeScript 6 / ESLint 10 may not be supported by Next.js and Payload
-- Area: tooling
-- Found: 2026-12-05, onboarding review
-- Details: `package.json` pins `typescript@^6` and `eslint@^10`, and `tsconfig.json` / `eslint.config.mjs` are hand-written. `create-payload-app` brings its own configs and versions.
-- Done when: the scaffold task uses the versions Next.js + Payload support, and `.ai/bin/aiw verify` passes on the scaffolded app.
-
 ### KI-2: Telegram reachability from Hamravesh is untested
 - Area: infra
 - Found: 2026-12-03, planning
@@ -54,6 +48,32 @@ Entry format:
 - Details: prices are business-plan assumptions; the footer's support email and Telegram handle and the guide's reviewing lawyer are placeholders.
 - Done when: real values come from the CMS and no `[...]` placeholder ships.
 
+### KI-7: No Payload migrations; production relies on a pre-built schema
+- Area: cms
+- Found: 2026-12-05, T-001
+- Details: `npm run dev` creates tables with Payload's schema push. The production image never pushes, so `/admin` on an empty Postgres fails until migrations exist (`src/payload.config.ts`).
+- Done when: `payload migrate:create` output is committed and migrations run on deploy before the app starts.
+
+### KI-8: Media uploads go to the container's disk
+- Area: infra
+- Found: 2026-12-05, T-001
+- Details: the `media` collection writes to `/app/media`, which the non-root `nextjs` user cannot create and which is lost on redeploy (`Dockerfile`).
+- Done when: media uses object storage or a mounted, writable volume.
+
+### KI-9: npm audit reports moderate/high issues in Payload's transitive deps
+- Area: tooling
+- Found: 2026-12-05, T-001
+- Details: `npm audit --omit=dev` lists 8 (esbuild <=0.24.2 via drizzle-kit, happy-dom <=21.0.3), fixable only with breaking `--force`.
+- Done when: a Payload release clears them, or each is assessed as not reachable in production.
+
 ## Fixed
 
 <Move entries here with the date and the task or commit that fixed them.>
+
+### KI-1: TypeScript 6 / ESLint 10 may not be supported by Next.js and Payload
+- Area: tooling
+- Found: 2026-12-05, onboarding review
+- Details: `package.json` pins `typescript@^6` and `eslint@^10`, and `tsconfig.json` / `eslint.config.mjs` are hand-written. `create-payload-app` brings its own configs and versions.
+- Done when: the scaffold task uses the versions Next.js + Payload support, and `.ai/bin/aiw verify` passes on the scaffolded app.
+- Fixed: 2026-12-05, T-001. Now on TypeScript 5.7.3 and ESLint 9 (the versions Payload 3.94's blank template ships), with Next's flat ESLint configs.
+
