@@ -33,7 +33,7 @@ One Next.js App Router + Payload 3 app at the repo root. Node version: `.nvmrc`.
 - `Dockerfile`, `docker-compose.yml`: production image (standalone, non-root) and local Postgres
 - `brand/logo/`: final logo SVGs. Generated, so don't hand-edit them
 - `brand/build_logo.py`: generates the logos. Colours: Ink #101828, Saffron #E0A526, Paper #F8F5EF
-- Design system (Claude Design): https://claude.ai/artifact/JPSCNvTBPPasuSB2XoXcQh. Read its `project/README.md` and `project/tokens.json` before building UI. Font: Vazirmatn only
+- `DESIGN.md`: links to the design system and the page designs, the artboard-to-route map, and how to read them. Read it before building any UI
 - `Docs/`: business plan, marketing plan, sample legal report (Persian). Uses the old name "دیدبان ملک"
 - `.ai/`: task workflow (see below)
 
