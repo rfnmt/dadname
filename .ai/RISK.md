@@ -15,7 +15,11 @@ When unsure, go one tier up.
 
 Project-specific high-risk paths (edit this list):
 
-- `TODO: e.g. src/auth/**, migrations/**, .github/workflows/**`
+- Payload auth and access control: `**/access/**`, the `users` collection, `payload.config.ts`
+- DB migrations: `**/migrations/**`, collection field changes
+- Lead/order forms and notification code (personal data, Telegram/email secrets)
+- Deploy: `Dockerfile`, Hamravesh config, `.github/workflows/**`, `.env*`
+- `package.json` / lockfile dependency changes
 
 ## Medium: the human reads the handoff and the "Look at" pointers
 

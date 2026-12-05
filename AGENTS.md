@@ -6,29 +6,38 @@ describing what the code already says.
 
 ## What this is
 
-<TODO: two or three sentences: what the project does, who uses it, the stack>
+Dadname (دادنامه, dadname.com): a legal-services website, real estate first,
+with room for other sections (family, contracts, business). Persian, RTL, SEO-driven.
+Stack: Next.js + Payload CMS (TypeScript, Postgres), Docker on Hamravesh.
+The app is not scaffolded yet; only the brand assets and tooling exist.
 
 ## Commands
 
-<TODO: exact commands, copy-pasteable>
-
-- Install:
-- Run locally:
-- Test (all):
-- Test (one file):
-- Lint / typecheck:
+- Install: `npm install`
+- Lint: `npm run lint`
+- Typecheck: `npm run typecheck`
+- All checks: `.ai/bin/aiw verify`
+- Tests: none yet
+- Rebuild logos: `python -I brand/build_logo.py <fonts_dir> brand/logo` (needs uharfbuzz, fonttools)
 
 ## Map
 
-<TODO: the five to ten directories or files that matter and what lives in each>
+- `brand/logo/`: final logo SVGs. Generated, so don't hand-edit them
+- `brand/build_logo.py`: generates the logos. Colours: Ink #101828, Saffron #E0A526, Paper #F8F5EF
+- Design system (Claude Design): https://claude.ai/artifact/JPSCNvTBPPasuSB2XoXcQh. Read its `project/README.md` and `project/tokens.json` before building UI. Font: Vazirmatn only
+- `Docs/`: business plan, marketing plan, sample legal report (Persian). Uses the old name "دیدبان ملک"
+- `.ai/`: task workflow (see below)
 
 ## Conventions
 
-<TODO: only the ones an agent would get wrong by default>
+- The brand name is Dadname / دادنامه, never "دیدبان ملک".
+- UI copy is Persian and RTL first. CMS editors are non-technical writers.
+- Lead notifications go to a Telegram bot, with email as the fallback (Telegram is filtered in Iran). No SMS or Iranian messengers.
 
 ## Do not touch
 
-<TODO: generated files, vendored code, anything that needs a human>
+- `brand/logo/*.svg`: regenerate them with the script instead
+- `Docs/`: source material from the owner
 
 ## Lessons
 
