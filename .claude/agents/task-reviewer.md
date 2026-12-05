@@ -1,6 +1,6 @@
 ---
 name: task-reviewer
-description: Fresh-context reviewer for a task branch. Checks the diff against the task's spec and reports problems only. Use after verify passes and before handoff.
+description: Fresh-context reviewer for a task's changes. Checks the diff against the task's spec and reports problems only. Use after verify passes and before handoff.
 tools: Read, Grep, Glob, Bash
 ---
 

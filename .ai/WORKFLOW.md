@@ -26,8 +26,9 @@ Change status with `.ai/bin/aiw set <id> <status> --needs "<why>"`.
 
 1. **The spec is the contract.** Do what it says and nothing else. Ideas for
    other improvements go under "Not done / follow-ups" in the handoff.
-2. **One task, one branch.** Work only on the task's branch. Never merge it,
-   never push it unless `AGENTS.md` says to.
+2. **No commits or branches without the human.** Work on the current branch
+   and leave changes uncommitted. Commit, push, merge or create a branch or
+   worktree only when the human asks for it in this session.
 3. **Verify before you hand off.** Run `.ai/bin/aiw verify` and every check in
    the acceptance criteria. Hand off only when they pass. Never weaken, skip
    or delete a check to get a pass; if a check is wrong, that is a question.
@@ -59,13 +60,12 @@ Stop and ask when any of these is true:
 
 To ask: write every open question under Questions in the task file, each with
 the options and your recommendation, then run
-`.ai/bin/aiw set <id> needs-me --needs "question: <short summary>"`, commit,
-and stop. Ask once with everything; do not drip questions.
+`.ai/bin/aiw set <id> needs-me --needs "question: <short summary>"`, and stop. Ask once with everything; do not drip questions.
 
 ## Handoff
 
 When the work is verified and reviewed, fill in the Handoff section of the
-task file (25 lines at most), commit, and run
+task file (25 lines at most) and run
 `.ai/bin/aiw set <id> needs-me --needs "review (<risk>)"`.
 
 - **Result**: one sentence. Done, partly done, or blocked.

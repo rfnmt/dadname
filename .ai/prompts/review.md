@@ -6,9 +6,10 @@ edit any files.
 
 ## Input
 
-The task file (`.ai/bin/aiw path <id>`) and the diff of the task's branch
-against its base (`git diff <base>...HEAD`; the base is in the task file's
-front matter).
+The task file (`.ai/bin/aiw path <id>`) and the task's uncommitted changes:
+`git diff HEAD` plus the untracked files `git status` lists. If the task
+file's front matter names a branch and base, also include
+`git diff <base>...HEAD`.
 
 ## Check, in this order
 

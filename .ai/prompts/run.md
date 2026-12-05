@@ -9,14 +9,13 @@ without involving the human, unless `.ai/WORKFLOW.md` says to stop and ask.
    (`.ai/bin/aiw path <id>` prints its path). Read Questions and From you:
    the human's answers and review notes there override the original spec.
 2. Check the status. If it is not `ready` or `running`, stop and say so.
-   If you are not already on the task's branch, run
-   `.ai/bin/aiw start <id> --here`. Then make sure the status is `running`.
+   Stay on the current branch; do not run `aiw start`, which creates one.
+   Set the status with `.ai/bin/aiw set <id> running`.
 3. Read the Log. If earlier work exists, continue from it; do not restart.
-4. Add your plan to the Log in three to six lines, then implement. Commit in
-   small steps with clear messages. Stay inside the spec.
+4. Add your plan to the Log in three to six lines, then implement. Do not commit;
+   the human reviews the uncommitted changes. Stay inside the spec.
 5. Check the stop-and-ask rules in `.ai/WORKFLOW.md` whenever you hit a
-   decision. If one applies, write the questions, set `needs-me`, commit,
-   and stop.
+   decision. If one applies, write the questions, set `needs-me`, and stop.
 6. Run `.ai/bin/aiw verify` and each acceptance criterion. Fix and repeat
    until all pass.
 7. Get an independent review of the diff against the spec, using
@@ -25,7 +24,7 @@ without involving the human, unless `.ai/WORKFLOW.md` says to stop and ask.
    re-read the full diff yourself against that checklist as if someone else
    wrote it. Fix what is found, then run verify again.
 8. Fill in Handoff as `.ai/WORKFLOW.md` describes. Tick the acceptance
-   criteria that pass. Commit the task file with the work.
+   criteria that pass. Leave everything uncommitted.
 9. Run `.ai/bin/aiw set <id> needs-me --needs "review (<risk>)"` and stop.
 
 Your final reply is two lines: the task id and status, and the one-sentence

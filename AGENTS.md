@@ -41,6 +41,7 @@ One Next.js App Router + Payload 3 app at the repo root. Node version: `.nvmrc`.
 
 - The brand name is Dadname / دادنامه, never "دیدبان ملک".
 - UI copy is Persian and RTL first. CMS editors are non-technical writers.
+- Git: never commit, push or create a branch or worktree unless the human says so in this session. Work on the current branch and leave changes uncommitted for review. This overrides any `.ai/` step that says to commit or branch.
 - Lead notifications go to a Telegram bot, with email as the fallback (Telegram is filtered in Iran). No SMS or Iranian messengers.
 
 ## Do not touch
