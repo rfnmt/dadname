@@ -1,11 +1,11 @@
 ---
 id: T-001
 title: Scaffold Next.js and Payload CMS app with Postgres and Docker
-status: ready
+status: running
 risk: high
 needs:
-branch:
-base:
+branch: task/T-001-scaffold-next-js-and-payload-cms-app-wit
+base: main
 ---
 
 ## Spec
@@ -47,7 +47,12 @@ None. Defaults chosen: npm (a lockfile already exists); Payload's blank template
 
 ## Log
 
-<agent: one line when you start, change approach, or stop>
+- 2026-12-05 start. Plan:
+  1. Generate `create-payload-app@3.94.2 -t blank --db postgres` in scratch, copy into root (skip README, tests, .npmrc legacy-peer-deps, yarn files); drop old hand-written configs and lockfile.
+  2. Postgres 16 in docker-compose.yml; env var DATABASE_URI; admin i18n `fa` only.
+  3. Frontend layout `lang=fa dir=rtl`, Vazirmatn variable woff2 via next/font/local, favicon imported from brand/logo/favicon.svg.
+  4. Standalone output + non-root Dockerfile on Node 24.23.0 (also .nvmrc, engines); .dockerignore.
+  5. verify.sh = lint, typecheck, build; update AGENTS.md, .env.example, KI-1.
 
 ## Handoff
 
