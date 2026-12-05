@@ -33,8 +33,8 @@ The guides index (`/guides`) has no artboard yet: build it from the guide cards 
 
 ## Rules the designs follow
 
-- Persian, `dir="rtl"`, Vazirmatn only, Persian digits in copy, Jalali dates. Logical CSS properties only.
-- Colours, type, spacing and radii come from `tokens.json`. Never hard-code a hex that has a token.
+- Persian, `dir="rtl"`, Vazirmatn only, Persian digits in copy, Jalali dates. Logical CSS properties only; in Tailwind, the logical utilities (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`).
+- Colours, type, spacing and radii come from `tokens.json`. The app styles with Tailwind CSS v4, whose theme is generated from those tokens. Never hard-code a hex or an arbitrary value that has a token. The design system's `bundle.css` and the canvas's inline styles are references to translate into Tailwind utilities, not CSS to copy.
 - Every page opens with a dark band: the section gets `data-theme="dark"` and the tokens switch. It carries one custom vector illustration, the dot-grid texture and a soft saffron glow.
 - Illustrations are inline SVG in the artboards. In the app they become React components (one file each); keep their `aria-label` or `aria-hidden`.
 - Motion (floating pieces, pulsing pins, card lift on hover) stops under `prefers-reduced-motion`.
