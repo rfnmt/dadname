@@ -24,23 +24,11 @@ Entry format:
 - Details: lead alerts go to a Telegram bot, but Telegram is filtered in Iran. Email is the agreed fallback.
 - Done when: a test call from a Hamravesh container to `api.telegram.org` succeeds, or the email fallback is wired and documented.
 
-### KI-3: Design system has no compiled `tokens.css` yet
-- Area: design
-- Found: 2026-12-05, design system setup
-- Details: the Claude Design system only writes `project/tokens.css` after a save on its page. The website canvas uses a hand-written copy at `project/ds/dadname/tokens.css`, which can drift from `tokens.json`.
-- Done when: the app's CSS variables are generated from `tokens.json` (one source), and the canvas copy is refreshed from it.
-
 ### KI-4: Persian logo lettering is Readex Pro, site font is Vazirmatn
 - Area: brand
 - Found: 2026-12-05, design system setup
 - Details: `brand/logo/dadname-logo-fa*.svg` use Readex Pro Bold. The owner chose Vazirmatn for the site.
 - Done when: the owner confirms keeping Readex Pro, or the logos are rebuilt in Vazirmatn with `brand/build_logo.py`.
-
-### KI-5: Site header has no phone menu
-- Area: design
-- Found: 2026-12-05, page designs
-- Details: `SiteHeader` wraps its links on narrow screens instead of collapsing into a menu button.
-- Done when: a phone menu is designed and implemented, with the order button still visible.
 
 ### KI-6: Placeholder content in page designs
 - Area: content
@@ -69,6 +57,20 @@ Entry format:
 ## Fixed
 
 <Move entries here with the date and the task or commit that fixed them.>
+
+### KI-3: Design system has no compiled `tokens.css` yet
+- Area: design
+- Found: 2026-12-05, design system setup
+- Details: the Claude Design system only writes `project/tokens.css` after a save on its page. The website canvas uses a hand-written copy at `project/ds/dadname/tokens.css`, which can drift from `tokens.json`.
+- Done when: the app's CSS variables are generated from `tokens.json` (one source), and the canvas copy is refreshed from it.
+- Fixed: 2026-12-05, T-002 (app side). `src/design/tokens.json` is the one source; `npm run tokens` generates `src/app/(frontend)/tokens.css` and a test fails if it drifts. Refreshing the canvas copy in the design artifact is left to the owner.
+
+### KI-5: Site header has no phone menu
+- Area: design
+- Found: 2026-12-05, page designs
+- Details: `SiteHeader` wraps its links on narrow screens instead of collapsing into a menu button.
+- Done when: a phone menu is designed and implemented, with the order button still visible.
+- Fixed: 2026-12-05, T-002. Below 900px the links collapse into a menu button (Escape and link click close it, focus returns); the order button stays visible.
 
 ### KI-1: TypeScript 6 / ESLint 10 may not be supported by Next.js and Payload
 - Area: tooling

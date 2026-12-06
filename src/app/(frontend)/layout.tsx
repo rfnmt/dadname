@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import React from 'react'
 
 import favicon from '../../../brand/logo/favicon.svg'
+import './globals.css'
 
 // Self-hosted: Google Fonts is unreliable from inside Iran.
 const vazirmatn = localFont({

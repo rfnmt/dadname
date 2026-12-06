@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* Layout breakpoints from the design system README (grids switch at 600, 900, 1080). */
+@theme {
+  --breakpoint-*: initial;
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 900px;
+  --breakpoint-lg: 1080px;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--ink);
+  }
+}
+
+/* Effects from the design system README ("Illustration and effects"). Motion stops under reduced motion. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* 28px dot grid: saffron dots at about 20% over faint blueprint lines. */
+@utility dot-grid {
+  background-image:
+    radial-gradient(circle at 14px 14px, color-mix(in srgb, var(--accent) 20%, transparent) 1.3px, transparent 1.6px),
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 3.5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 3.5%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* One soft saffron glow per dark band: about 30% at the centre, fading out. */
+@utility glow {
+  width: min(760px, 120vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), transparent 62%);
+  pointer-events: none;
+}
+
+/* Frosted glass on dark bands: navy at 72%, 12px blur, light hairline. */
+@utility glass {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: var(--shadow-md);
+}
+
+/* Cards lift 6px on hover. */
+@utility lift {
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Illustration pieces float slowly (7–8s). */
+@utility float {
+  animation: dn-float 7s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility float-alt {
+  animation: dn-float-alt 8s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes dn-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes dn-float-alt {
+  50% {
+    transform: translateY(8px);
+  }
+}

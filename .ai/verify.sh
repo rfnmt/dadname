@@ -5,3 +5,4 @@ set -e
 npm run --silent lint
 npm run --silent typecheck
 npm run --silent build
+npm run --silent test
