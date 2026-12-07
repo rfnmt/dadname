@@ -54,6 +54,18 @@ Entry format:
 - Details: `npm audit --omit=dev` lists 8 (esbuild <=0.24.2 via drizzle-kit, happy-dom <=21.0.3), fixable only with breaking `--force`.
 - Done when: a Payload release clears them, or each is assessed as not reachable in production.
 
+### KI-10: Guide drafts live as Markdown, not in the CMS
+- Area: content
+- Found: 2026-12-06, content roadmap
+- Details: the first five guides are Markdown files in `content/guides/` with frontmatter matching T-003's `guides` fields, plus `metaTitle`, `metaDescription`, `focusKeyword` and `faqs`, which T-003 does not define yet. Nothing imports them.
+- Done when: T-003 (or T-008) adds SEO and FAQ fields to `guides`, and the drafts are imported into Payload, for example by the seed.
+
+### KI-11: Persian ordered lists may render Latin digits
+- Area: frontend
+- Found: 2026-12-06, guide SEO review
+- Details: the guides use Markdown `1.` lists next to Persian-digit headings («۱.»). Without `list-style-type: persian`, browsers show 1, 2, 3.
+- Done when: rich-text `ol` in guide pages (T-005) uses Persian numbering.
+
 ## Fixed
 
 <Move entries here with the date and the task or commit that fixed them.>
