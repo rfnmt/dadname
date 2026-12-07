@@ -91,7 +91,7 @@ export async function seed(payload: Payload, guidesDir = path.resolve(process.cw
     )
   }
 
-  await ensureGlobal(payload, 'homePage', data.homePage)
+  await ensureGlobal(payload, 'homePage', { ...data.homePage, focus: { ...data.homePage.focus, service: realEstate } })
   await ensureGlobal(payload, 'navigation', data.navigation)
   await ensureGlobal(payload, 'footer', data.footer)
   await ensureGlobal(payload, 'siteSettings', data.siteSettings)

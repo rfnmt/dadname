@@ -26,6 +26,8 @@ export const Footer: GlobalConfig = {
         },
       ],
     },
+    { name: 'contactTitle', label: 'عنوان ستون تماس', type: 'text' },
+    { name: 'copyright', label: 'متن حق نشر', type: 'text' },
     { name: 'legalLinks', label: 'پیوندهای حقوقی', type: 'array', labels: { singular: 'پیوند', plural: 'پیوندها' }, fields: linkFields },
   ],
 }

@@ -1,7 +1,7 @@
 import type { Field, GlobalConfig } from 'payload'
 
 import { adminsOrEditors, anyone } from '../access/roles'
-import { titleTextArray } from '../collections/fields'
+import { linkGroup, titleTextArray } from '../collections/fields'
 
 const section = (name: string, label: string, extra: Field[] = []): Field => ({
   name,
@@ -28,8 +28,11 @@ export const HomePage: GlobalConfig = {
       fields: [
         { name: 'badge', label: 'برچسب', type: 'text' },
         { name: 'title', label: 'تیتر', type: 'text', required: true },
-        { name: 'titleAccent', label: 'ادامه تیتر (رنگی)', type: 'text' },
+        { name: 'titleAccent', label: 'بخش رنگی تیتر', type: 'text' },
+        { name: 'titleEnd', label: 'پایان تیتر', type: 'text' },
         { name: 'intro', label: 'متن معرفی', type: 'textarea', required: true },
+        linkGroup('primary', 'دکمه اصلی'),
+        linkGroup('secondary', 'دکمه دوم'),
         {
           name: 'trustPoints',
           label: 'نکته‌های اعتماد',
@@ -39,15 +42,20 @@ export const HomePage: GlobalConfig = {
         },
       ],
     },
-    section('services', 'بخش خدمات', [{ name: 'waitlistLabel', label: 'متن پیوند فهرست انتظار', type: 'text' }]),
+    section('services', 'بخش خدمات', [linkGroup('waitlistLink', 'پیوند فهرست انتظار')]),
     section('why', 'بخش چرا دادنامه', [titleTextArray('items', 'دلیل‌ها', 'دلیل')]),
     section('how', 'بخش چطور کار می‌کند', [titleTextArray('steps', 'مراحل', 'مرحله')]),
-    section('focus', 'بخش خدمت ویژه'),
-    section('guides', 'بخش راهنماها'),
+    section('focus', 'بخش خدمت ویژه', [
+      { name: 'service', label: 'خدمت', type: 'relationship', relationTo: 'services', admin: { description: 'بسته‌های این خدمت کنار متن نمایش داده می‌شود.' } },
+      { name: 'headingAccent', label: 'ادامه تیتر (رنگی)', type: 'text' },
+      linkGroup('primary', 'دکمه اصلی'),
+      linkGroup('secondary', 'دکمه دوم'),
+    ]),
+    section('guides', 'بخش راهنماها', [linkGroup('allLink', 'پیوند همه راهنماها')]),
     section('faq', 'بخش پرسش‌ها', [
       { name: 'noticeTitle', label: 'عنوان یادداشت حقوقی', type: 'text' },
       { name: 'noticeText', label: 'متن یادداشت حقوقی', type: 'textarea' },
     ]),
-    section('cta', 'بخش پایانی'),
+    section('cta', 'بخش پایانی', [linkGroup('primary', 'دکمه اصلی'), linkGroup('secondary', 'دکمه دوم')]),
   ],
 }

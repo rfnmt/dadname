@@ -29,3 +29,25 @@ export const titleTextArray = (name: string, label: string, singular: string, de
     { name: 'text', label: 'توضیح', type: 'textarea' },
   ],
 })
+
+/** A button or text link the editor controls: both its label and where it goes. Empty label = hidden. */
+export const linkGroup = (name: string, label: string): Field => ({
+  name,
+  label,
+  type: 'group',
+  fields: [
+    { name: 'label', label: 'متن دکمه', type: 'text' },
+    { name: 'href', label: 'نشانی', type: 'text', admin: { description: 'مثلاً /order یا #packages' } },
+  ],
+})
+
+/** A boxed note (title + text). Empty text = hidden. */
+export const noticeGroup = (name: string, label: string): Field => ({
+  name,
+  label,
+  type: 'group',
+  fields: [
+    { name: 'title', label: 'عنوان', type: 'text' },
+    { name: 'text', label: 'متن', type: 'textarea' },
+  ],
+})

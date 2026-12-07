@@ -169,3 +169,50 @@ describe('packages', () => {
     expect(await fieldError(payload.update({ collection: 'packages', id: other.id, data: { featured: true } }))).toMatch(/یک بسته پیشنهادی دارد/)
   })
 })
+
+describe('waitlist action', () => {
+  const form = (fields: Record<string, string | string[]>) => {
+    const fd = new FormData()
+    for (const [k, v] of Object.entries(fields)) for (const x of [v].flat()) fd.append(k, x)
+    return fd
+  }
+  const family = async () => (await payload.find({ collection: 'services', where: { slug: { equals: 'family' } } })).docs[0]
+  const leads = async () => (await payload.find({ collection: 'leads', where: { type: { equals: 'waitlist' } }, sort: '-createdAt' })).docs
+
+  it('rejects a contact that is neither a mobile nor an email, in Persian', async () => {
+    const { joinWaitlist } = await import('../app/(frontend)/(site)/services/[slug]/actions')
+    const res = await joinWaitlist({ status: 'idle' }, form({ service: String((await family()).id), contact: '12345' }))
+    expect(res).toEqual({ status: 'error', errors: { contact: expect.stringMatching(/موبایل/) } })
+  })
+
+  it('refuses services that are not coming soon', async () => {
+    const { joinWaitlist } = await import('../app/(frontend)/(site)/services/[slug]/actions')
+    const before = (await leads()).length
+    const res = await joinWaitlist({ status: 'idle' }, form({ service: String(serviceId), contact: '09121234567' }))
+    expect(res.status).toBe('error')
+    expect(await leads()).toHaveLength(before)
+  })
+
+  it('saves a lead with a normalised mobile and only offered topics', async () => {
+    const { joinWaitlist } = await import('../app/(frontend)/(site)/services/[slug]/actions')
+    const service = await family()
+    const before = (await leads()).length
+    const res = await joinWaitlist(
+      { status: 'idle' },
+      form({ service: String(service.id), contact: '۰۹۱۲ ۱۲۳ ۴۵۶۷', topics: ['طلاق توافقی', 'طلاق توافقی', 'نامعتبر'] }),
+    )
+    expect(res).toEqual({ status: 'ok' })
+    const all = await leads()
+    expect(all).toHaveLength(before + 1)
+    expect(all[0]).toMatchObject({ contact: '09121234567', status: 'new', details: { topics: ['طلاق توافقی'], contactKind: 'mobile' } })
+    expect(typeof all[0].service === 'object' ? all[0].service?.id : all[0].service).toBe(service.id)
+  })
+
+  it('silently drops honeypot submissions', async () => {
+    const { joinWaitlist } = await import('../app/(frontend)/(site)/services/[slug]/actions')
+    const before = (await leads()).length
+    const res = await joinWaitlist({ status: 'idle' }, form({ service: String((await family()).id), contact: 'a@b.co', website: 'spam' }))
+    expect(res).toEqual({ status: 'ok' })
+    expect(await leads()).toHaveLength(before)
+  })
+})

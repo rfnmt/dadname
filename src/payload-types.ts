@@ -157,9 +157,29 @@ export interface Service {
    */
   order?: number | null;
   shortDescription: string;
+  /**
+   * مثلاً «خدمات ملک»
+   */
+  cardLabel?: string | null;
   heroTitle: string;
+  heroTitleAccent?: string | null;
   heroIntro: string;
+  heroPrimary?: {
+    label?: string | null;
+    /**
+     * مثلاً /order یا #packages
+     */
+    href?: string | null;
+  };
+  heroSecondary?: {
+    label?: string | null;
+    /**
+     * مثلاً /order یا #packages
+     */
+    href?: string | null;
+  };
   heroNote?: string | null;
+  checksHeading?: string | null;
   /**
    * برای خدمت «به‌زودی»، موضوع‌های فهرست انتظار را اینجا بنویسید.
    */
@@ -170,6 +190,7 @@ export interface Service {
         id?: string | null;
       }[]
     | null;
+  audiencesHeading?: string | null;
   audiences?:
     | {
         title: string;
@@ -177,6 +198,26 @@ export interface Service {
         id?: string | null;
       }[]
     | null;
+  packagesHeading?: string | null;
+  packagesIntro?: string | null;
+  packagesOrderLabel?: string | null;
+  packagesNotice?: {
+    title?: string | null;
+    text?: string | null;
+  };
+  sample?: {
+    show?: boolean | null;
+    heading?: string | null;
+    intro?: string | null;
+    button?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
+  };
+  stepsHeading?: string | null;
   steps?:
     | {
         title: string;
@@ -184,6 +225,44 @@ export interface Service {
         id?: string | null;
       }[]
     | null;
+  stepsNotice?: {
+    title?: string | null;
+    text?: string | null;
+  };
+  faqHeading?: string | null;
+  cta?: {
+    heading?: string | null;
+    intro?: string | null;
+    primary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
+    secondary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
+  };
+  waitlist?: {
+    heading?: string | null;
+    intro?: string | null;
+    topicsLabel?: string | null;
+    contactLabel?: string | null;
+    submitLabel?: string | null;
+    successTitle?: string | null;
+    successText?: string | null;
+    resetLabel?: string | null;
+  };
+  otherServicesHeading?: string | null;
+  otherServicesNotice?: {
+    title?: string | null;
+    text?: string | null;
+  };
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -492,9 +571,24 @@ export interface ServicesSelect<T extends boolean = true> {
   icon?: T;
   order?: T;
   shortDescription?: T;
+  cardLabel?: T;
   heroTitle?: T;
+  heroTitleAccent?: T;
   heroIntro?: T;
+  heroPrimary?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
+  heroSecondary?:
+    | T
+    | {
+        label?: T;
+        href?: T;
+      };
   heroNote?: T;
+  checksHeading?: T;
   checks?:
     | T
     | {
@@ -502,6 +596,7 @@ export interface ServicesSelect<T extends boolean = true> {
         text?: T;
         id?: T;
       };
+  audiencesHeading?: T;
   audiences?:
     | T
     | {
@@ -509,12 +604,79 @@ export interface ServicesSelect<T extends boolean = true> {
         text?: T;
         id?: T;
       };
+  packagesHeading?: T;
+  packagesIntro?: T;
+  packagesOrderLabel?: T;
+  packagesNotice?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+      };
+  sample?:
+    | T
+    | {
+        show?: T;
+        heading?: T;
+        intro?: T;
+        button?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+      };
+  stepsHeading?: T;
   steps?:
     | T
     | {
         title?: T;
         text?: T;
         id?: T;
+      };
+  stepsNotice?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+      };
+  faqHeading?: T;
+  cta?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        primary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+        secondary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+      };
+  waitlist?:
+    | T
+    | {
+        heading?: T;
+        intro?: T;
+        topicsLabel?: T;
+        contactLabel?: T;
+        submitLabel?: T;
+        successTitle?: T;
+        successText?: T;
+        resetLabel?: T;
+      };
+  otherServicesHeading?: T;
+  otherServicesNotice?:
+    | T
+    | {
+        title?: T;
+        text?: T;
       };
   meta?:
     | T
@@ -705,7 +867,22 @@ export interface HomePage {
     badge?: string | null;
     title: string;
     titleAccent?: string | null;
+    titleEnd?: string | null;
     intro: string;
+    primary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
+    secondary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
     trustPoints?:
       | {
           text: string;
@@ -717,7 +894,13 @@ export interface HomePage {
     eyebrow?: string | null;
     heading: string;
     intro?: string | null;
-    waitlistLabel?: string | null;
+    waitlistLink?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
   };
   why: {
     eyebrow?: string | null;
@@ -747,11 +930,37 @@ export interface HomePage {
     eyebrow?: string | null;
     heading: string;
     intro?: string | null;
+    /**
+     * بسته‌های این خدمت کنار متن نمایش داده می‌شود.
+     */
+    service?: (number | null) | Service;
+    headingAccent?: string | null;
+    primary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
+    secondary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
   };
   guides: {
     eyebrow?: string | null;
     heading: string;
     intro?: string | null;
+    allLink?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
   };
   faq: {
     eyebrow?: string | null;
@@ -764,6 +973,20 @@ export interface HomePage {
     eyebrow?: string | null;
     heading: string;
     intro?: string | null;
+    primary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
+    secondary?: {
+      label?: string | null;
+      /**
+       * مثلاً /order یا #packages
+       */
+      href?: string | null;
+    };
   };
   meta?: {
     title?: string | null;
@@ -827,6 +1050,8 @@ export interface Footer {
         id?: string | null;
       }[]
     | null;
+  contactTitle?: string | null;
+  copyright?: string | null;
   legalLinks?:
     | {
         label: string;
@@ -866,7 +1091,20 @@ export interface HomePageSelect<T extends boolean = true> {
         badge?: T;
         title?: T;
         titleAccent?: T;
+        titleEnd?: T;
         intro?: T;
+        primary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+        secondary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
         trustPoints?:
           | T
           | {
@@ -880,7 +1118,12 @@ export interface HomePageSelect<T extends boolean = true> {
         eyebrow?: T;
         heading?: T;
         intro?: T;
-        waitlistLabel?: T;
+        waitlistLink?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
       };
   why?:
     | T
@@ -916,6 +1159,20 @@ export interface HomePageSelect<T extends boolean = true> {
         eyebrow?: T;
         heading?: T;
         intro?: T;
+        service?: T;
+        headingAccent?: T;
+        primary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+        secondary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
       };
   guides?:
     | T
@@ -923,6 +1180,12 @@ export interface HomePageSelect<T extends boolean = true> {
         eyebrow?: T;
         heading?: T;
         intro?: T;
+        allLink?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
       };
   faq?:
     | T
@@ -939,6 +1202,18 @@ export interface HomePageSelect<T extends boolean = true> {
         eyebrow?: T;
         heading?: T;
         intro?: T;
+        primary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
+        secondary?:
+          | T
+          | {
+              label?: T;
+              href?: T;
+            };
       };
   meta?:
     | T
@@ -994,6 +1269,8 @@ export interface FooterSelect<T extends boolean = true> {
             };
         id?: T;
       };
+  contactTitle?: T;
+  copyright?: T;
   legalLinks?:
     | T
     | {
