@@ -1,7 +1,13 @@
 // @vitest-environment node
 // Integration tests: access rules and the seed, against the dadname_test database (scripts/test-db.sh).
 import type { Payload } from 'payload'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+// Server actions read the visitor's IP from the request headers; each test block sets its own.
+// The leftmost entry is client-controlled and changes every call; the limit must key on the proxy's entry.
+let ip = '10.0.0.1'
+let spoof = 0
+vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded-for': `6.6.6.${++spoof % 250}, ${ip}` }) }))
 
 process.env.DATABASE_URI = 'postgres://postgres:postgres@127.0.0.1:5432/dadname_test'
 process.env.PAYLOAD_SECRET = 'test-secret'
@@ -187,6 +193,9 @@ describe('packages', () => {
 })
 
 describe('waitlist action', () => {
+  beforeAll(() => {
+    ip = '10.0.1.1'
+  })
   const form = (fields: Record<string, string | string[]>) => {
     const fd = new FormData()
     for (const [k, v] of Object.entries(fields)) for (const x of [v].flat()) fd.append(k, x)
@@ -234,6 +243,9 @@ describe('waitlist action', () => {
 })
 
 describe('checklist', () => {
+  beforeAll(() => {
+    ip = '10.0.2.1'
+  })
   const form = (fields: Record<string, string>) => {
     const fd = new FormData()
     for (const [k, v] of Object.entries(fields)) fd.append(k, v)
@@ -297,5 +309,132 @@ describe('checklist', () => {
     const before = (await leads()).length
     expect(await send({ mobile: '09121234567', a0: 'yes', website: 'spam' })).toEqual({ status: 'ok' })
     expect(await leads()).toHaveLength(before)
+  })
+})
+
+describe('order action and lead alerts', () => {
+  let settleAlerts: () => Promise<unknown>
+  beforeAll(async () => {
+    ;({ settleAlerts } = await import('../lib/leadAlert'))
+  })
+  const ENV = { TELEGRAM_BOT_TOKEN: 'tg-token', TELEGRAM_CHAT_ID: '-100', SMTP_HOST: 'smtp.test', ALERT_EMAIL_TO: 'team@test.local' }
+  let n = 0
+  const order = async (fields: Record<string, string> = {}) => {
+    ip = `10.0.3.${++n}`
+    const { placeOrder } = await import('../app/(frontend)/(site)/order/actions')
+    const pkg = (await payload.find({ collection: 'packages', where: { name: { equals: 'گزارش کامل' } } })).docs[0]
+    const fd = new FormData()
+    const all = { package: String(pkg.id), propertyType: 'آپارتمان', stage: 'پیش از بیعانه', city: 'تهران، نیاوران', fullname: 'مریم احمدی', mobile: '۰۹۱۲ ۳۴۵ ۶۷۸۹', agree: 'on', notes: 'سند در رهن است', ...fields }
+    for (const [k, v] of Object.entries(all)) fd.append(k, v)
+    return { res: await placeOrder({ status: 'idle' }, fd), pkg }
+  }
+  const lastOrder = async () => (await payload.find({ collection: 'leads', where: { type: { equals: 'order' } }, sort: '-createdAt', depth: 0, limit: 1 })).docs[0]
+  const telegram = (ok: boolean) => {
+    const fetch = vi.fn(async () => (ok ? new Response('{"ok":true}') : new Response('{"ok":false}', { status: 502 })))
+    vi.stubGlobal('fetch', fetch)
+    return fetch
+  }
+  const email = (ok: boolean) => vi.spyOn(payload, 'sendEmail').mockImplementation(async () => (ok ? {} : Promise.reject(new Error('SMTP down'))))
+
+  beforeAll(() => Object.assign(process.env, ENV))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+  afterAll(() => {
+    for (const k of Object.keys(ENV)) delete process.env[k]
+  })
+
+  it('saves an order with a price snapshot and a Persian-digit tracking code, alerting by Telegram', async () => {
+    const fetch = telegram(true)
+    const sendEmail = email(true)
+    const { res, pkg } = await order()
+    await settleAlerts()
+    const lead = await lastOrder()
+    expect(res).toEqual({ status: 'ok', trackingCode: lead.trackingCode, turnaround: pkg.turnaround })
+    expect(lead.trackingCode).toMatch(new RegExp(`^14\\d\\d-${String(lead.id).padStart(4, '0')}$`))
+    expect(lead).toMatchObject({
+      type: 'order',
+      name: 'مریم احمدی',
+      contact: '09123456789',
+      package: pkg.id,
+      alertStatus: 'sent-telegram',
+      details: { packageName: 'گزارش کامل', priceMillionToman: pkg.priceMillionToman, propertyType: 'آپارتمان', city: 'تهران، نیاوران' },
+    })
+    expect(sendEmail).not.toHaveBeenCalled()
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://api.telegram.org/bottg-token/sendMessage')
+    expect(init.signal).toBeInstanceOf(AbortSignal)
+    // Type, name, contact and package only: no notes, city or stage.
+    expect(JSON.parse(String(init.body))).toEqual({
+      chat_id: '-100',
+      text: 'درخواست جدید: سفارش\nنام: مریم احمدی\nتماس: 09123456789\nبسته: گزارش کامل',
+    })
+  })
+
+  it('falls back to email when Telegram fails', async () => {
+    telegram(false)
+    const sendEmail = email(true)
+    await order()
+    await settleAlerts()
+    expect((await lastOrder()).alertStatus).toBe('sent-email')
+    expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: 'team@test.local', text: expect.stringContaining('تماس: 09123456789') }))
+  })
+
+  it('keeps the lead, marked failed, when both channels fail', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new Error('timeout'))))
+    email(false)
+    const { res } = await order()
+    expect(res.status).toBe('ok')
+    await settleAlerts()
+    expect((await lastOrder()).alertStatus).toBe('failed')
+  })
+
+  it('keeps the lead when recording alertStatus fails', async () => {
+    telegram(true)
+    const update = vi.spyOn(payload, 'update').mockRejectedValue(new Error('db down'))
+    const { res } = await order()
+    await settleAlerts()
+    update.mockRestore()
+    const lead = await lastOrder()
+    expect(res).toMatchObject({ status: 'ok', trackingCode: lead.trackingCode })
+    expect(lead.alertStatus).toBeFalsy()
+  }, 15_000)
+
+  it('keeps each alert value on one line', async () => {
+    const { alertText } = await import('../lib/leadAlert')
+    expect(alertText({ type: 'order', name: 'x\nتماس: 0900', contact: '0912' }, null).split('\n')).toHaveLength(4)
+  })
+
+  it('alerts for other lead types too', async () => {
+    telegram(true)
+    const lead = await payload.create({ collection: 'leads', data: { type: 'waitlist', contact: 'a@b.co', status: 'new' } })
+    await settleAlerts()
+    expect((await payload.findByID({ collection: 'leads', id: lead.id })).alertStatus).toBe('sent-telegram')
+  })
+
+  it('needs the agreement and valid fields, with Persian messages', async () => {
+    const before = (await lastOrder()).id
+    const { res } = await order({ agree: '', mobile: '123', propertyType: 'قلعه', city: ' ' })
+    expect(res).toEqual({
+      status: 'error',
+      errors: { agree: expect.stringMatching(/شرایط/), mobile: expect.stringMatching(/موبایل/), propertyType: expect.any(String), city: expect.any(String) },
+    })
+    expect((await lastOrder()).id).toBe(before)
+  })
+
+  it('silently drops honeypot submissions', async () => {
+    const before = (await lastOrder()).id
+    expect((await order({ website: 'spam' })).res.status).toBe('ok')
+    expect((await lastOrder()).id).toBe(before)
+  })
+
+  it('rate limits one IP', async () => {
+    const { placeOrder } = await import('../app/(frontend)/(site)/order/actions')
+    ip = '10.0.4.1'
+    const results = []
+    for (let i = 0; i < 6; i++) results.push(await placeOrder({ status: 'idle' }, new FormData()))
+    expect(results[4].status === 'error' && results[4].errors.form).toBeFalsy()
+    expect(results[5]).toEqual({ status: 'error', errors: { form: expect.stringMatching(/چند دقیقه/) } })
   })
 })

@@ -434,6 +434,8 @@ export interface Lead {
     | null;
   status: 'new' | 'contacted' | 'closed';
   notes?: string | null;
+  trackingCode?: string | null;
+  alertStatus?: ('sent-telegram' | 'sent-email' | 'failed') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -774,6 +776,8 @@ export interface LeadsSelect<T extends boolean = true> {
   details?: T;
   status?: T;
   notes?: T;
+  trackingCode?: T;
+  alertStatus?: T;
   updatedAt?: T;
   createdAt?: T;
 }

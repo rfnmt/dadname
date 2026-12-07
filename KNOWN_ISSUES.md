@@ -23,6 +23,7 @@ Entry format:
 - Found: 2026-12-03, planning
 - Details: lead alerts go to a Telegram bot, but Telegram is filtered in Iran. Email is the agreed fallback.
 - Done when: a test call from a Hamravesh container to `api.telegram.org` succeeds, or the email fallback is wired and documented.
+- Update 2026-12-07, T-007: the email fallback is wired (`src/lib/leadAlert.ts`) and documented in `.env.example`. Only the reachability test from a Hamravesh container remains (T-009).
 
 ### KI-6: Placeholder content in page designs
 - Area: content
@@ -55,13 +56,6 @@ Entry format:
 - Details: once a lawyer sets `reviewStatus` to approved, an editor can still change the body and republish; nothing resets the status (`src/collections/Guides.ts`).
 - Done when: a content change by a non-lawyer on an approved guide resets `reviewStatus` to inReview (or blocks publishing until re-approved), with a test.
 
-### KI-13: Public forms have no rate limit
-- Area: frontend
-- Found: 2026-12-07, T-004 review
-- Details: the waitlist server action (`src/app/(frontend)/(site)/services/[slug]/actions.ts`) only has a honeypot. A script can create unlimited `leads`, and once T-007 adds alerts, unlimited Telegram/email messages.
-- Done when: lead-creating actions are rate limited per IP (or similar), with a test, before T-007's alerts go live.
-- Update 2026-12-07, T-006: the checklist action (`src/app/(frontend)/(site)/checklist/actions.ts`) is a second lead-creating form with only a honeypot.
-
 ### KI-14: `max-w-xs/sm/md` classes compile to nothing
 - Area: frontend
 - Found: 2026-12-07, T-006
@@ -71,6 +65,14 @@ Entry format:
 ## Fixed
 
 <Move entries here with the date and the task or commit that fixed them.>
+
+### KI-13: Public forms have no rate limit
+- Area: frontend
+- Found: 2026-12-07, T-004 review
+- Details: the waitlist server action (`src/app/(frontend)/(site)/services/[slug]/actions.ts`) only has a honeypot. A script can create unlimited `leads`, and once T-007 adds alerts, unlimited Telegram/email messages.
+- Done when: lead-creating actions are rate limited per IP (or similar), with a test, before T-007's alerts go live.
+- Update 2026-12-07, T-006: the checklist action (`src/app/(frontend)/(site)/checklist/actions.ts`) is a second lead-creating form with only a honeypot.
+- Fixed: 2026-12-07, T-007. The order, waitlist and checklist actions share an in-memory per-IP limit (5 per 10 minutes, `src/lib/rateLimit.ts`, marked `shortcut:`), with tests.
 
 ### KI-15: Checklist "sent" copy promises a message nobody sends
 - Area: content

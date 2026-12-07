@@ -2,6 +2,7 @@
 
 import { ANSWERS, scoreChecklist, type Answer } from '@/lib/checklist'
 import { getCms } from '@/lib/payload'
+import { clientIp, isRateLimited, RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
 import { normalizeMobile } from '@/lib/phone'
 
 export type ChecklistState = { status: 'idle' | 'ok' } | { status: 'error'; errors: { mobile?: string; form?: string } }
@@ -10,6 +11,7 @@ export type ChecklistState = { status: 'idle' | 'ok' } | { status: 'error'; erro
 export async function sendChecklist(_prev: ChecklistState, form: FormData): Promise<ChecklistState> {
   // Honeypot: people never see this field, bots fill it. Pretend it worked and save nothing.
   if (String(form.get('website') ?? '').trim()) return { status: 'ok' }
+  if (isRateLimited(`checklist:${await clientIp()}`)) return { status: 'error', errors: { form: RATE_LIMIT_MESSAGE } }
 
   const mobile = normalizeMobile(String(form.get('mobile') ?? ''))
   if (!mobile) return { status: 'error', errors: { mobile: 'یک شماره موبایل درست وارد کنید، مثل ۰۹۱۲۱۲۳۴۵۶۷.' } }

@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { fa } from '@payloadcms/translations/languages/fa'
@@ -60,6 +61,23 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   sharp,
+  // Lead-alert fallback when Telegram fails (src/lib/leadAlert.ts). Without SMTP_HOST, Payload only logs emails.
+  email: process.env.SMTP_HOST
+    ? nodemailerAdapter({
+        defaultFromAddress: process.env.SMTP_FROM || process.env.SMTP_USER || '',
+        defaultFromName: 'دادنامه',
+        transportOptions: {
+          host: process.env.SMTP_HOST,
+          port: Number(process.env.SMTP_PORT || 587),
+          secure: Number(process.env.SMTP_PORT) === 465,
+          auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
+          // Nodemailer waits minutes by default; the lead request waits on this.
+          connectionTimeout: 10_000,
+          greetingTimeout: 10_000,
+          socketTimeout: 10_000,
+        },
+      })
+    : undefined,
   plugins: [
     async (config) => {
       const out = await seo(config)

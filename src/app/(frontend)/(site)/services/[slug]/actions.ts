@@ -1,5 +1,6 @@
 'use server'
 
+import { clientIp, isRateLimited, RATE_LIMIT_MESSAGE } from '@/lib/rateLimit'
 import { normalizeContact } from '@/lib/phone'
 import { getCms } from '@/lib/payload'
 
@@ -9,6 +10,7 @@ export type WaitlistState = { status: 'idle' | 'ok' } | { status: 'error'; error
 export async function joinWaitlist(_prev: WaitlistState, form: FormData): Promise<WaitlistState> {
   // Honeypot: people never see this field, bots fill it. Pretend it worked and save nothing.
   if (String(form.get('website') ?? '').trim()) return { status: 'ok' }
+  if (isRateLimited(`waitlist:${await clientIp()}`)) return { status: 'error', errors: { form: RATE_LIMIT_MESSAGE } }
 
   const contact = normalizeContact(String(form.get('contact') ?? ''))
   if (!contact) {
