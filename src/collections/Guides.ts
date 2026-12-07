@@ -12,7 +12,12 @@ export const guideEditor = lexicalEditor({
 export const Guides: CollectionConfig = {
   slug: 'guides',
   labels: { singular: 'راهنما', plural: 'راهنماها' },
-  admin: { useAsTitle: 'title', defaultColumns: ['title', 'service', 'reviewStatus', '_status'] },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'service', 'reviewStatus', '_status'],
+    // Opens the latest draft on the site; the route checks the admin login (src/app/(frontend)/next/preview).
+    preview: (doc) => (doc?.slug ? `/next/preview?slug=${encodeURIComponent(String(doc.slug))}` : null),
+  },
   defaultSort: '-reviewedAt',
   versions: { drafts: true },
   access: { read: publishedOrStaff, create: adminsOrEditors, update: staff, delete: admins },

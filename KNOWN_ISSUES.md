@@ -49,12 +49,6 @@ Entry format:
 - Done when: T-003 (or T-008) adds SEO and FAQ fields to `guides`, and the drafts are imported into Payload, for example by the seed.
 - Progress: T-003's seed imports all five drafts with meta title and description. `focusKeyword`, `secondaryKeywords` and per-guide `faqs` are still not stored.
 
-### KI-11: Persian ordered lists may render Latin digits
-- Area: frontend
-- Found: 2026-12-06, guide SEO review
-- Details: the guides use Markdown `1.` lists next to Persian-digit headings («۱.»). Without `list-style-type: persian`, browsers show 1, 2, 3.
-- Done when: rich-text `ol` in guide pages (T-005) uses Persian numbering.
-
 ### KI-12: Editing an approved guide does not send it back for review
 - Area: cms
 - Found: 2026-12-07, T-003
@@ -70,6 +64,13 @@ Entry format:
 ## Fixed
 
 <Move entries here with the date and the task or commit that fixed them.>
+
+### KI-11: Persian ordered lists may render Latin digits
+- Area: frontend
+- Found: 2026-12-06, guide SEO review
+- Details: the guides use Markdown `1.` lists next to Persian-digit headings («۱.»). Without `list-style-type: persian`, browsers show 1, 2, 3.
+- Done when: rich-text `ol` in guide pages (T-005) uses Persian numbering.
+- Fixed: 2026-12-07, T-005. `.prose ol` uses `list-style-type: persian` (`src/app/(frontend)/globals.css`); checked in Chrome on a seeded guide.
 
 ### KI-7: No Payload migrations; production relies on a pre-built schema
 - Area: cms

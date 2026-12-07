@@ -131,3 +131,113 @@
     transform: scale(1.8);
   }
 }
+
+/* Guide table of contents: sticks below the sticky site header on wide screens. */
+@layer components {
+  @media (min-width: 900px) {
+    .guide-toc {
+      position: sticky;
+      top: var(--space-9);
+      max-height: calc(100vh - var(--space-9) - var(--space-4));
+      overflow-y: auto;
+    }
+  }
+}
+
+/* Guide article rich text (Guide.dc.html). Ordered lists count in Persian digits (KI-11). */
+@layer components {
+  .prose {
+    font-size: var(--text-body-lg);
+    line-height: 2;
+    overflow-wrap: break-word;
+  }
+  .prose h2 {
+    margin: var(--space-7) 0 var(--space-3);
+    font-size: var(--text-h2);
+    line-height: var(--text-h2--line-height);
+    font-weight: var(--text-h2--font-weight);
+    /* Clears the sticky site header (73px). */
+    scroll-margin-top: var(--space-9);
+  }
+  .prose h3 {
+    margin: var(--space-6) 0 var(--space-2);
+    font-size: var(--text-h3);
+    line-height: var(--text-h3--line-height);
+    font-weight: var(--text-h3--font-weight);
+  }
+  .prose > :first-child {
+    margin-top: 0;
+  }
+  .prose p {
+    margin: 0 0 var(--space-4);
+  }
+  .prose ol,
+  .prose ul {
+    margin: 0 0 var(--space-4);
+    padding-inline-start: var(--space-5);
+  }
+  .prose ul {
+    list-style-type: disc;
+  }
+  .prose ol {
+    list-style-type: persian;
+  }
+  .prose li {
+    margin-bottom: var(--space-2);
+  }
+  .prose li::marker {
+    color: var(--accent-ink);
+  }
+  .prose a {
+    color: var(--link);
+    text-decoration: underline;
+  }
+  .prose a:hover {
+    color: var(--ink);
+  }
+  .prose strong {
+    font-weight: 700;
+  }
+  .prose blockquote {
+    margin: 0 0 var(--space-4);
+    padding-inline-start: var(--space-4);
+    border-inline-start: 3px solid var(--accent);
+    color: var(--ink-muted);
+  }
+  .prose hr {
+    margin: var(--space-6) 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  /* Tables are not in the designs yet: a plain token-styled grid that scrolls sideways on phones. */
+  .prose .table-wrap {
+    margin: 0 0 var(--space-4);
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+  .prose table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+  .prose th,
+  .prose td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--line);
+    text-align: start;
+    vertical-align: top;
+  }
+  .prose th {
+    background: var(--surface-sunken);
+    font-weight: 700;
+  }
+  .prose tr:last-child > * {
+    border-bottom: 0;
+  }
+  .prose td p,
+  .prose th p {
+    margin: 0;
+  }
+}

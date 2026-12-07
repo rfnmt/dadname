@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 
-import { GuideCover, RealEstateCardArt, TehranHero, WhyClarity, WhyLawyer, WhyPrice } from '@/components/illustrations'
+import { RealEstateCardArt, TehranHero, WhyClarity, WhyLawyer, WhyPrice } from '@/components/illustrations'
 import { DarkBand } from '@/components/site/DarkBand'
 import { GlassCard } from '@/components/site/GlassCard'
+import { GuideCard } from '@/components/site/GuideCard'
 import { CmsButton, CtaBand, FaqList, Section, SectionHeading } from '@/components/site/Section'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
@@ -11,7 +12,6 @@ import { ServiceCard } from '@/components/ui/ServiceCard'
 import { Steps } from '@/components/ui/Steps'
 import { serviceIcon } from '@/lib/serviceIcon'
 import { faNumber, toFa } from '@/lib/toFa'
-import { formatFaDate } from '@/lib/date'
 import { getCms } from '@/lib/payload'
 import type { Service } from '@/payload-types'
 
@@ -210,25 +210,9 @@ export default async function HomePage() {
             }
           />
           <div className="grid gap-5 md:grid-cols-3">
-            {guides.docs.map((g) => {
-              const service = typeof g.service === 'object' ? g.service : null
-              const meta = [g.reviewedAt && `بازبینی وکیل: ${formatFaDate(g.reviewedAt)}`, g.readingMinutes && `${toFa(g.readingMinutes)} دقیقه مطالعه`]
-              return (
-                <a key={g.id} href={`/guides/${g.slug}`} className="lift focus-ring flex flex-col overflow-hidden rounded-xl border border-line bg-bg text-ink no-underline">
-                  <GuideCover style={g.coverStyle} />
-                  <div className="flex flex-1 flex-col gap-2 p-5">
-                    {service && (
-                      <Badge tone={service.icon === 'home' ? 'accent' : 'neutral'} icon={serviceIcon(service.icon)} className="self-start">
-                        {service.title}
-                      </Badge>
-                    )}
-                    <span className="text-h3">{g.title}</span>
-                    <span className="text-body text-ink-muted">{g.excerpt}</span>
-                    <span className="mt-auto text-caption text-ink-muted">{meta.filter(Boolean).join(' · ')}</span>
-                  </div>
-                </a>
-              )
-            })}
+            {guides.docs.map((g) => (
+              <GuideCard key={g.id} guide={g} />
+            ))}
           </div>
         </Section>
       )}

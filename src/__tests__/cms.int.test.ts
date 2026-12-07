@@ -147,6 +147,22 @@ describe('guides', () => {
     const publicCopy = await payload.find({ collection: 'guides', overrideAccess: false, where: { id: { equals: copy.id } } })
     expect(publicCopy.docs).toHaveLength(0)
   })
+
+  it('serves drafts on the site only to a logged-in preview user (findGuide)', async () => {
+    const { findGuide } = await import('../lib/guides')
+    const editor = await user('preview@test.local', 'editor')
+
+    await draftGuide('preview-draft')
+    expect(await findGuide(payload, 'preview-draft')).toBeNull()
+    expect((await findGuide(payload, 'preview-draft', editor))?.slug).toBe('preview-draft')
+
+    // A live guide with a newer unpublished draft: visitors keep the published text.
+    const live = await draftGuide('preview-live')
+    await payload.update({ collection: 'guides', id: live.id, data: { reviewStatus: 'approved', _status: 'published' } })
+    await payload.update({ collection: 'guides', id: live.id, draft: true, data: { excerpt: 'متن تازه' } })
+    expect((await findGuide(payload, 'preview-live'))?.excerpt).toBe('خلاصه')
+    expect((await findGuide(payload, 'preview-live', editor))?.excerpt).toBe('متن تازه')
+  })
 })
 
 describe('packages', () => {
