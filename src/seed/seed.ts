@@ -96,5 +96,10 @@ export async function seed(payload: Payload, guidesDir = path.resolve(process.cw
   await ensureGlobal(payload, 'footer', data.footer)
   await ensureGlobal(payload, 'siteSettings', data.siteSettings)
 
+  const pkg = async (name: string) =>
+    (await payload.find({ collection: 'packages', where: { service: { equals: realEstate }, name: { equals: name } }, limit: 1, depth: 0 })).docs[0]?.id
+  const [quickPackage, fullPackage] = await Promise.all([pkg('بررسی سریع'), pkg('گزارش کامل')])
+  await ensureGlobal(payload, 'checklist', { ...data.checklist, result: { ...data.checklist.result, quickPackage, fullPackage } })
+
   return { services: data.services.length, packages: data.realEstatePackages.length, faqs: faqs.length, guides: files.length }
 }

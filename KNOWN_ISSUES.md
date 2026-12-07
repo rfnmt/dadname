@@ -60,10 +60,24 @@ Entry format:
 - Found: 2026-12-07, T-004 review
 - Details: the waitlist server action (`src/app/(frontend)/(site)/services/[slug]/actions.ts`) only has a honeypot. A script can create unlimited `leads`, and once T-007 adds alerts, unlimited Telegram/email messages.
 - Done when: lead-creating actions are rate limited per IP (or similar), with a test, before T-007's alerts go live.
+- Update 2026-12-07, T-006: the checklist action (`src/app/(frontend)/(site)/checklist/actions.ts`) is a second lead-creating form with only a honeypot.
+
+### KI-14: `max-w-xs/sm/md` classes compile to nothing
+- Area: frontend
+- Found: 2026-12-07, T-006
+- Details: `tokens.css` resets `--container-*`, so `max-w-sm` (`src/app/(frontend)/(site)/guides/page.tsx:41`), `max-w-xs` and `max-w-md` (`guides/[slug]/page.tsx:150`, `:175`) generate no CSS. Confirmed in the production build. The style-rules test does not catch unknown utilities.
+- Done when: those elements use a real token (or new container tokens exist), checked in the built CSS.
 
 ## Fixed
 
 <Move entries here with the date and the task or commit that fixed them.>
+
+### KI-15: Checklist "sent" copy promises a message nobody sends
+- Area: content
+- Found: 2026-12-07, T-006
+- Details: the design's copy, seeded into the `checklist` global, says «فقط همین نتیجه را می‌فرستیم» and «کپی این نتیجه و فهرست مدارک لازم برایتان ارسال شد». Sending the result to the visitor is out of T-006's scope, so today only a lead is saved.
+- Done when: the result is actually sent to the visitor, or editors change the copy in the CMS to say the team will be in touch.
+- Fixed: 2026-12-07, T-006 (owner decision). The seeded copy now says the team will call: «با شما تماس بگیریم؟», «نتیجه ثبت شد». Sending the result itself is still not built.
 
 ### KI-11: Persian ordered lists may render Latin digits
 - Area: frontend

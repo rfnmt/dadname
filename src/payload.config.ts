@@ -15,6 +15,7 @@ import { Media } from './collections/Media'
 import { Packages } from './collections/Packages'
 import { Services } from './collections/Services'
 import { Users } from './collections/Users'
+import { Checklist } from './globals/Checklist'
 import { Footer } from './globals/Footer'
 import { HomePage } from './globals/HomePage'
 import { Navigation } from './globals/Navigation'
@@ -38,7 +39,7 @@ export default buildConfig({
     },
   },
   collections: [Services, Packages, Guides, Faqs, Lawyers, Leads, Media, Users],
-  globals: [HomePage, Navigation, Footer, SiteSettings],
+  globals: [HomePage, Navigation, Footer, SiteSettings, Checklist],
   i18n: {
     fallbackLanguage: 'fa',
     supportedLanguages: { fa },

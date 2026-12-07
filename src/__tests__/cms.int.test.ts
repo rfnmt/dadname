@@ -232,3 +232,70 @@ describe('waitlist action', () => {
     expect(await leads()).toHaveLength(before)
   })
 })
+
+describe('checklist', () => {
+  const form = (fields: Record<string, string>) => {
+    const fd = new FormData()
+    for (const [k, v] of Object.entries(fields)) fd.append(k, v)
+    return fd
+  }
+  const leads = async () => (await payload.find({ collection: 'leads', where: { type: { equals: 'checklist' } }, sort: '-createdAt', depth: 0 })).docs
+  // Tests write answers as a0…a9 (question position); the form names them by question id.
+  const send = async (fields: Record<string, string>) => {
+    const { sendChecklist } = await import('../app/(frontend)/(site)/checklist/actions')
+    const { questions } = await payload.findGlobal({ slug: 'checklist', depth: 0 })
+    const named = Object.entries(fields).map(([k, v]) => {
+      const i = k.match(/^a(\d+)$/)?.[1]
+      return [i === undefined ? k : `a-${questions?.[Number(i)]?.id}`, v]
+    })
+    return sendChecklist({ status: 'idle' }, form(Object.fromEntries(named)))
+  }
+
+  it('is seeded with the design’s 10 questions and both packages', async () => {
+    const c = await payload.findGlobal({ slug: 'checklist', depth: 1 })
+    expect(c.questions).toHaveLength(10)
+    expect(c.questions?.[2]).toMatchObject({ text: 'فروشنده با وکالت‌نامه معامله می‌کند؟', goodAnswer: 'no' })
+    expect([c.result.quickPackage, c.result.fullPackage].map((p) => typeof p === 'object' && p?.name)).toEqual(['بررسی سریع', 'گزارش کامل'])
+  })
+
+  it('rejects an invalid mobile in Persian and saves nothing', async () => {
+    const before = (await leads()).length
+    const res = await send({ mobile: '0212345678', a0: 'yes' })
+    expect(res).toEqual({ status: 'error', errors: { mobile: expect.stringMatching(/موبایل/) } })
+    expect(await leads()).toHaveLength(before)
+  })
+
+  it('needs at least one answer', async () => {
+    expect(await send({ mobile: '09121234567', a0: 'maybe' })).toEqual({ status: 'error', errors: { form: expect.any(String) } })
+  })
+
+  it('saves a lead with answers, server-computed flags and the suggested package', async () => {
+    // Q1 unknown, Q3 (good: no) yes, Q6 (good: no) no, Q10 no: 3 flags, so the full report.
+    const res = await send({ mobile: '+98 912 123 4567', a0: 'unknown', a2: 'yes', a5: 'no', a9: 'no', a1: 'bogus', flags: 'ignored' })
+    expect(res).toEqual({ status: 'ok' })
+    const [lead] = await leads()
+    const full = (await payload.find({ collection: 'packages', where: { name: { equals: 'گزارش کامل' } } })).docs[0]
+    expect(lead).toMatchObject({
+      contact: '09121234567',
+      status: 'new',
+      package: full.id,
+      service: serviceId,
+      details: {
+        answers: [
+          { question: 'اصل سند را دیده‌اید؟', answer: 'unknown' },
+          { question: 'فروشنده با وکالت‌نامه معامله می‌کند؟', answer: 'yes' },
+          { question: 'ملک ورثه‌ای است؟', answer: 'no' },
+          { question: 'قرارداد را پیش از امضا یک وکیل خوانده است؟', answer: 'no' },
+        ],
+        flags: ['اصل سند دیده نشده', 'وکالت‌نامه باید بررسی شود', 'قرارداد بازبینی نشده'],
+        suggest: 'full',
+      },
+    })
+  })
+
+  it('silently drops honeypot submissions', async () => {
+    const before = (await leads()).length
+    expect(await send({ mobile: '09121234567', a0: 'yes', website: 'spam' })).toEqual({ status: 'ok' })
+    expect(await leads()).toHaveLength(before)
+  })
+})

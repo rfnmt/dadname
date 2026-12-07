@@ -104,12 +104,14 @@ export interface Config {
     navigation: Navigation;
     footer: Footer;
     siteSettings: SiteSetting;
+    checklist: Checklist;
   };
   globalsSelect: {
     homePage: HomePageSelect<false> | HomePageSelect<true>;
     navigation: NavigationSelect<false> | NavigationSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     siteSettings: SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    checklist: ChecklistSelect<false> | ChecklistSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1082,6 +1084,64 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "checklist".
+ */
+export interface Checklist {
+  id: number;
+  intro: {
+    badge: string;
+    heading: string;
+    /**
+     * بعد از عنوان و با رنگ زعفرانی نمایش داده می‌شود.
+     */
+    headingAccent: string;
+    text: string;
+  };
+  questions?:
+    | {
+        text: string;
+        why: string;
+        /**
+         * هر جواب دیگر یا «نمی‌دانم» این پرسش را در نتیجه علامت می‌زند.
+         */
+        goodAnswer: 'yes' | 'no';
+        /**
+         * وقتی جواب مطمئن نیست، این جمله در فهرست ابهام‌ها می‌آید.
+         */
+        flagText: string;
+        id?: string | null;
+      }[]
+    | null;
+  result: {
+    toneNone: string;
+    toneClear: string;
+    toneSome: string;
+    toneMany: string;
+    headlineClear: string;
+    /**
+     * {n} جای تعداد ابهام‌ها می‌نشیند.
+     */
+    headlineFlags: string;
+    quickPackage?: (number | null) | Package;
+    quickWhy: string;
+    fullPackage?: (number | null) | Package;
+    fullWhy: string;
+    contactLabel: string;
+    contactHint: string;
+    sendLabel: string;
+    /**
+     * نام بسته بعد از آن می‌آید.
+     */
+    orderLabel: string;
+    sentTitle: string;
+    sentText: string;
+    disclaimer: string;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "homePage_select".
  */
 export interface HomePageSelect<T extends boolean = true> {
@@ -1290,6 +1350,53 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   supportEmail?: T;
   telegramHandle?: T;
   workingHours?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "checklist_select".
+ */
+export interface ChecklistSelect<T extends boolean = true> {
+  intro?:
+    | T
+    | {
+        badge?: T;
+        heading?: T;
+        headingAccent?: T;
+        text?: T;
+      };
+  questions?:
+    | T
+    | {
+        text?: T;
+        why?: T;
+        goodAnswer?: T;
+        flagText?: T;
+        id?: T;
+      };
+  result?:
+    | T
+    | {
+        toneNone?: T;
+        toneClear?: T;
+        toneSome?: T;
+        toneMany?: T;
+        headlineClear?: T;
+        headlineFlags?: T;
+        quickPackage?: T;
+        quickWhy?: T;
+        fullPackage?: T;
+        fullWhy?: T;
+        contactLabel?: T;
+        contactHint?: T;
+        sendLabel?: T;
+        orderLabel?: T;
+        sentTitle?: T;
+        sentText?: T;
+        disclaimer?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
