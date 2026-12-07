@@ -1,9 +1,9 @@
 ---
 id: T-006
 title: Free pre-deposit checklist tool
-status: needs-me
+status: done
 risk: high
-needs: review (high)
+needs:
 branch:
 base:
 ---
