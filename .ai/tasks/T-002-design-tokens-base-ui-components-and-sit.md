@@ -1,9 +1,9 @@
 ---
 id: T-002
 title: Design tokens, base UI components and site shell
-status: needs-me
+status: done
 risk: medium
-needs: review (high)
+needs:
 branch:
 base:
 ---

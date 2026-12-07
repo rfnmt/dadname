@@ -24,23 +24,11 @@ Entry format:
 - Details: lead alerts go to a Telegram bot, but Telegram is filtered in Iran. Email is the agreed fallback.
 - Done when: a test call from a Hamravesh container to `api.telegram.org` succeeds, or the email fallback is wired and documented.
 
-### KI-4: Persian logo lettering is Readex Pro, site font is Vazirmatn
-- Area: brand
-- Found: 2026-12-05, design system setup
-- Details: `brand/logo/dadname-logo-fa*.svg` use Readex Pro Bold. The owner chose Vazirmatn for the site.
-- Done when: the owner confirms keeping Readex Pro, or the logos are rebuilt in Vazirmatn with `brand/build_logo.py`.
-
 ### KI-6: Placeholder content in page designs
 - Area: content
 - Found: 2026-12-05, page designs
 - Details: prices are business-plan assumptions; the footer's support email and Telegram handle and the guide's reviewing lawyer are placeholders.
 - Done when: real values come from the CMS and no `[...]` placeholder ships.
-
-### KI-7: No Payload migrations; production relies on a pre-built schema
-- Area: cms
-- Found: 2026-12-05, T-001
-- Details: `npm run dev` creates tables with Payload's schema push. The production image never pushes, so `/admin` on an empty Postgres fails until migrations exist (`src/payload.config.ts`).
-- Done when: `payload migrate:create` output is committed and migrations run on deploy before the app starts.
 
 ### KI-8: Media uploads go to the container's disk
 - Area: infra
@@ -59,6 +47,7 @@ Entry format:
 - Found: 2026-12-06, content roadmap
 - Details: the first five guides are Markdown files in `content/guides/` with frontmatter matching T-003's `guides` fields, plus `metaTitle`, `metaDescription`, `focusKeyword` and `faqs`, which T-003 does not define yet. Nothing imports them.
 - Done when: T-003 (or T-008) adds SEO and FAQ fields to `guides`, and the drafts are imported into Payload, for example by the seed.
+- Progress: T-003's seed imports all five drafts with meta title and description. `focusKeyword`, `secondaryKeywords` and per-guide `faqs` are still not stored.
 
 ### KI-11: Persian ordered lists may render Latin digits
 - Area: frontend
@@ -66,9 +55,29 @@ Entry format:
 - Details: the guides use Markdown `1.` lists next to Persian-digit headings («۱.»). Without `list-style-type: persian`, browsers show 1, 2, 3.
 - Done when: rich-text `ol` in guide pages (T-005) uses Persian numbering.
 
+### KI-12: Editing an approved guide does not send it back for review
+- Area: cms
+- Found: 2026-12-07, T-003
+- Details: once a lawyer sets `reviewStatus` to approved, an editor can still change the body and republish; nothing resets the status (`src/collections/Guides.ts`).
+- Done when: a content change by a non-lawyer on an approved guide resets `reviewStatus` to inReview (or blocks publishing until re-approved), with a test.
+
 ## Fixed
 
 <Move entries here with the date and the task or commit that fixed them.>
+
+### KI-7: No Payload migrations; production relies on a pre-built schema
+- Area: cms
+- Found: 2026-12-05, T-001
+- Details: `npm run dev` creates tables with Payload's schema push. The production image never pushes, so `/admin` on an empty Postgres fails until migrations exist (`src/payload.config.ts`).
+- Done when: `payload migrate:create` output is committed and migrations run on deploy before the app starts.
+- Fixed: 2026-12-07, T-003. `src/migrations/` holds the initial migration; the image runs pending migrations on startup (`prodMigrations` in `src/payload.config.ts`). Checked with `docker run` on an empty database.
+
+### KI-4: Persian logo lettering is Readex Pro, site font is Vazirmatn
+- Area: brand
+- Found: 2026-12-05, design system setup
+- Details: `brand/logo/dadname-logo-fa*.svg` use Readex Pro Bold. The owner chose Vazirmatn for the site.
+- Done when: the owner confirms keeping Readex Pro, or the logos are rebuilt in Vazirmatn with `brand/build_logo.py`.
+- Fixed: 2026-12-07, owner decision. The logo keeps Readex Pro; the site stays on Vazirmatn.
 
 ### KI-3: Design system has no compiled `tokens.css` yet
 - Area: design

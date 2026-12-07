@@ -11,11 +11,14 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "typecheck": "next typegen && tsc --noEmit",
     "tokens": "node scripts/tokens.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "seed": "cross-env NODE_OPTIONS=--no-deprecation payload run src/seed/index.ts",
+    "pretest": "sh scripts/test-db.sh"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",
     "@payloadcms/next": "3.94.2",
+    "@payloadcms/plugin-seo": "3.94.2",
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/translations": "3.94.2",
     "@payloadcms/ui": "3.94.2",

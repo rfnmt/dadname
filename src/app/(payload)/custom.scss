@@ -1,0 +1,12 @@
+// Admin uses the site's self-hosted Vazirmatn (same file as the public site).
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../(frontend)/fonts/Vazirmatn-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+// Unlayered, so it wins over Payload's `payload-default` layer.
+:root {
+  --font-body: 'Vazirmatn', Tahoma, sans-serif;
+}

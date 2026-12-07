@@ -1,0 +1,171 @@
+// @vitest-environment node
+// Integration tests: access rules and the seed, against the dadname_test database (scripts/test-db.sh).
+import type { Payload } from 'payload'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+process.env.DATABASE_URI = 'postgres://postgres:postgres@127.0.0.1:5432/dadname_test'
+process.env.PAYLOAD_SECRET = 'test-secret'
+process.env.PAYLOAD_DB_PUSH = 'false'
+
+let payload: Payload
+let serviceId: number
+
+// Payload's ValidationError keeps the field messages (shown in the admin) under data.errors.
+const fieldError = (promise: Promise<unknown>) =>
+  promise.then(
+    () => '',
+    (error: { data?: { errors?: { message: string }[] } }) => error.data?.errors?.[0]?.message ?? String(error),
+  )
+
+const user = async (email: string, role: 'admin' | 'editor' | 'lawyer') => {
+  const doc = await payload.create({ collection: 'users', data: { email, password: 'test-pass-123', role } })
+  return { ...doc, collection: 'users' as const }
+}
+
+const draftGuide = (slug: string) =>
+  payload.create({
+    collection: 'guides',
+    draft: true,
+    data: {
+      title: 'راهنمای آزمایشی',
+      slug,
+      service: serviceId,
+      excerpt: 'خلاصه',
+      body: {
+        root: {
+          type: 'root',
+          version: 1,
+          direction: 'rtl',
+          format: '',
+          indent: 0,
+          children: [
+            {
+              type: 'paragraph',
+              version: 1,
+              direction: 'rtl',
+              format: '',
+              indent: 0,
+              textFormat: 0,
+              textStyle: '',
+              children: [{ type: 'text', version: 1, text: 'متن', detail: 0, format: 0, mode: 'normal', style: '' }],
+            },
+          ],
+        },
+      },
+      _status: 'draft',
+    },
+  })
+
+beforeAll(async () => {
+  const { getPayload } = await import('payload')
+  const { default: config } = await import('../payload.config')
+  // scripts/test-db.sh built the schema from src/migrations, so a field change without a migration fails here.
+  payload = await getPayload({ config })
+}, 120_000)
+
+afterAll(async () => {
+  await payload?.destroy()
+})
+
+describe('users', () => {
+  it('makes the first account an admin', async () => {
+    const first = await payload.create({ collection: 'users', data: { email: 'owner@test.local', password: 'test-pass-123', role: 'editor' } })
+    expect(first.role).toBe('admin')
+  })
+})
+
+describe('seed', () => {
+  it('is idempotent', async () => {
+    const { seed } = await import('../seed/seed')
+    await seed(payload)
+    const counts = async () =>
+      Promise.all((['services', 'packages', 'faqs', 'guides', 'lawyers'] as const).map((c) => payload.count({ collection: c }).then((r) => r.totalDocs)))
+    const once = await counts()
+    await seed(payload)
+    expect(await counts()).toEqual(once)
+    expect(once).toEqual([4, 4, 7, 5, 1])
+    serviceId = (await payload.find({ collection: 'services', where: { slug: { equals: 'real-estate' } } })).docs[0].id
+  }, 120_000)
+})
+
+describe('leads', () => {
+  it('refuses an anonymous GET /api/leads', async () => {
+    const { REST_GET } = await import('@payloadcms/next/routes')
+    const { default: config } = await import('../payload.config')
+    const res = await REST_GET(config)(new Request('http://localhost/api/leads'), {
+      params: Promise.resolve({ slug: ['leads'] }),
+    })
+    expect(res.status).toBe(403)
+  })
+
+  it('refuses editors too', async () => {
+    const editor = await user('lead-editor@test.local', 'editor')
+    await expect(payload.find({ collection: 'leads', overrideAccess: false, user: editor })).rejects.toThrow()
+  })
+})
+
+describe('guides', () => {
+  it('hides drafts from anonymous readers', async () => {
+    const guide = await draftGuide('draft-hidden')
+    for (const draft of [false, true]) {
+      const found = await payload.find({ collection: 'guides', draft, overrideAccess: false, where: { id: { equals: guide.id } } })
+      expect(found.docs).toHaveLength(0)
+    }
+  })
+
+  it('refuses to publish an unapproved guide', async () => {
+    const guide = await draftGuide('not-approved')
+    expect(await fieldError(payload.update({ collection: 'guides', id: guide.id, data: { _status: 'published' } }))).toMatch(/تأیید وکیل/)
+  })
+
+  it('does not let an editor approve', async () => {
+    const editor = await user('editor@test.local', 'editor')
+    const guide = await draftGuide('editor-approve')
+    expect(
+      await fieldError(
+        payload.update({ collection: 'guides', id: guide.id, overrideAccess: false, user: editor, data: { reviewStatus: 'approved' } }),
+      ),
+    ).toMatch(/فقط وکیل یا مدیر/)
+  })
+
+  it('lets a lawyer approve, after which the guide can be published and read', async () => {
+    const lawyer = await user('lawyer@test.local', 'lawyer')
+    const guide = await draftGuide('lawyer-approve')
+    await payload.update({ collection: 'guides', id: guide.id, overrideAccess: false, user: lawyer, data: { reviewStatus: 'approved' } })
+    await payload.update({ collection: 'guides', id: guide.id, data: { _status: 'published' } })
+    const found = await payload.find({ collection: 'guides', overrideAccess: false, where: { id: { equals: guide.id } } })
+    expect(found.docs).toHaveLength(1)
+
+    // Changing a live guide while marking it unapproved must not reach the public version.
+    expect(
+      await fieldError(payload.update({ collection: 'guides', id: guide.id, overrideAccess: false, user: lawyer, data: { reviewStatus: 'draft', excerpt: 'تغییر' } })),
+    ).toMatch(/تأیید وکیل/)
+
+    // A copy of an approved guide starts unreviewed.
+    const copy = await payload.duplicate({ collection: 'guides', id: guide.id, data: { slug: 'lawyer-approve-copy' } })
+    expect(copy.reviewStatus).toBe('draft')
+    const publicCopy = await payload.find({ collection: 'guides', overrideAccess: false, where: { id: { equals: copy.id } } })
+    expect(publicCopy.docs).toHaveLength(0)
+  })
+})
+
+describe('packages', () => {
+  it('rejects a second featured package for the same service', async () => {
+    expect(
+      await fieldError(
+        payload.create({
+          collection: 'packages',
+          data: { service: serviceId, name: 'بسته دوم', summary: 'آزمایشی', priceMillionToman: 1, turnaround: '۱ روز', featured: true },
+        }),
+      ),
+    ).toMatch(/یک بسته پیشنهادی دارد/)
+  })
+
+  it('checks the featured flag on update too, but not against the package itself', async () => {
+    const pkgs = await payload.find({ collection: 'packages', where: { service: { equals: serviceId } }, sort: 'order' })
+    const featured = pkgs.docs.find((p) => p.featured)!
+    const other = pkgs.docs.find((p) => !p.featured)!
+    expect(await fieldError(payload.update({ collection: 'packages', id: featured.id, data: { summary: featured.summary } }))).toBe('')
+    expect(await fieldError(payload.update({ collection: 'packages', id: other.id, data: { featured: true } }))).toMatch(/یک بسته پیشنهادی دارد/)
+  })
+})
