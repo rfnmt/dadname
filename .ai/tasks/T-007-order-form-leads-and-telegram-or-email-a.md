@@ -1,9 +1,9 @@
 ---
 id: T-007
 title: Order form, leads and Telegram or email alerts
-status: needs-me
+status: done
 risk: high
-needs: review (high)
+needs:
 branch:
 base:
 ---

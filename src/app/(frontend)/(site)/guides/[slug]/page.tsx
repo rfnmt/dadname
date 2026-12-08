@@ -8,6 +8,7 @@ import { cache } from 'react'
 import { GuideCover } from '@/components/illustrations'
 import { DarkBand } from '@/components/site/DarkBand'
 import { GuideCard } from '@/components/site/GuideCard'
+import { JsonLd } from '@/components/site/JsonLd'
 import { CmsButton, Section, SectionHeading } from '@/components/site/Section'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -15,6 +16,7 @@ import { Notice } from '@/components/ui/Notice'
 import { formatFaDate } from '@/lib/date'
 import { ctaIndex, findGuide, guideToc } from '@/lib/guides'
 import { getCms } from '@/lib/payload'
+import { articleLd, breadcrumbLd, pageMeta } from '@/lib/seo'
 import { serviceIcon } from '@/lib/serviceIcon'
 import { toFa } from '@/lib/toFa'
 
@@ -38,7 +40,11 @@ const loadGuide = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { guide } = await loadGuide(decodeSlug((await params).slug))
-  return { title: guide ? `${guide.title} — راهنماهای دادنامه` : 'دادنامه' }
+  if (!guide) return { title: 'دادنامه' }
+  return pageMeta(
+    { title: `${guide.title} — راهنماهای دادنامه`, description: guide.excerpt, path: `/guides/${guide.slug}`, type: 'article' },
+    guide,
+  )
 }
 
 type Body = Parameters<typeof RichText>[0]['data']
@@ -94,6 +100,17 @@ export default async function GuidePage({ params }: Props) {
 
   return (
     <>
+      <JsonLd
+        data={[
+          articleLd(g),
+          breadcrumbLd([
+            { name: 'خانه', path: '/' },
+            { name: 'راهنماها', path: '/guides' },
+            ...(service ? [{ name: service.title, path: `/services/${service.slug}` }] : []),
+            { name: g.title, path: `/guides/${g.slug}` },
+          ]),
+        ]}
+      />
       {preview && (
         <div role="status" className="flex flex-wrap items-center justify-center gap-3 bg-warning-soft px-4 py-2 text-small text-ink">
           <span>

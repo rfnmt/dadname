@@ -5,6 +5,7 @@ import { cache } from 'react'
 
 import { BuildingPins, FamilyHome } from '@/components/illustrations'
 import { DarkBand } from '@/components/site/DarkBand'
+import { JsonLd } from '@/components/site/JsonLd'
 import { CmsButton, CtaBand, FaqList, Section, SectionHeading } from '@/components/site/Section'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
@@ -13,6 +14,7 @@ import { PackageCard } from '@/components/ui/PackageCard'
 import { ServiceCard } from '@/components/ui/ServiceCard'
 import { Steps } from '@/components/ui/Steps'
 import { getCms } from '@/lib/payload'
+import { faqPageLd, pageMeta, serviceLd } from '@/lib/seo'
 import { serviceIcon } from '@/lib/serviceIcon'
 import { faNumber, toFa } from '@/lib/toFa'
 import type { Service } from '@/payload-types'
@@ -24,13 +26,16 @@ type Props = { params: Promise<{ slug: string }> }
 
 const getService = cache(async (slug: string) => {
   const cms = await getCms()
-  const { docs } = await cms.find({ collection: 'services', where: { slug: { equals: slug } }, limit: 1, overrideAccess: false, depth: 0 })
+  const { docs } = await cms.find({ collection: 'services', where: { slug: { equals: slug } }, limit: 1, overrideAccess: false, depth: 1 })
   return docs[0] ?? null
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const service = await getService((await params).slug)
-  return { title: service ? `${service.title} — دادنامه` : 'دادنامه' }
+  if (!service) return { title: 'دادنامه' }
+  const meta = pageMeta({ title: `${service.title} — دادنامه`, description: service.shortDescription, path: `/services/${service.slug}` }, service)
+  // A "soon" page is a waitlist for something not on sale yet: kept out of the index and the sitemap.
+  return service.status === 'available' ? meta : { ...meta, robots: { index: false, follow: true } }
 }
 
 export default async function ServicePage({ params }: Props) {
@@ -66,6 +71,7 @@ async function AvailableService({ service: s }: { service: Service }) {
 
   return (
     <>
+      <JsonLd data={[serviceLd(s), ...(faqs.docs.length > 0 ? [faqPageLd(faqs.docs)] : [])]} />
       <DarkBand>
         <div className="flex flex-col gap-6">
           <Breadcrumbs title={s.title} />

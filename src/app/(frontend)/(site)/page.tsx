@@ -4,6 +4,7 @@ import { RealEstateCardArt, TehranHero, WhyClarity, WhyLawyer, WhyPrice } from '
 import { DarkBand } from '@/components/site/DarkBand'
 import { GlassCard } from '@/components/site/GlassCard'
 import { GuideCard } from '@/components/site/GuideCard'
+import { JsonLd } from '@/components/site/JsonLd'
 import { CmsButton, CtaBand, FaqList, Section, SectionHeading } from '@/components/site/Section'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
@@ -13,20 +14,27 @@ import { Steps } from '@/components/ui/Steps'
 import { serviceIcon } from '@/lib/serviceIcon'
 import { faNumber, toFa } from '@/lib/toFa'
 import { getCms } from '@/lib/payload'
+import { faqPageLd, legalServiceLd, organizationLd, pageMeta } from '@/lib/seo'
 import type { Service } from '@/payload-types'
 
-export const metadata: Metadata = { title: 'دادنامه — خدمات حقوقی آنلاین' }
+const TITLE = 'دادنامه — خدمات حقوقی آنلاین'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const home = await (await getCms()).findGlobal({ slug: 'homePage', overrideAccess: false, depth: 1 })
+  return pageMeta({ title: TITLE, description: home.hero.intro, path: '/' }, home)
+}
 
 const WHY_ART = [WhyLawyer, WhyPrice, WhyClarity]
 
 export default async function HomePage() {
   const cms = await getCms()
   const pub = { overrideAccess: false, depth: 1 } as const
-  const [home, services, faqs, guides] = await Promise.all([
+  const [home, services, faqs, guides, settings] = await Promise.all([
     cms.findGlobal({ slug: 'homePage', ...pub }),
     cms.find({ collection: 'services', sort: 'order', limit: 20, ...pub }),
     cms.find({ collection: 'faqs', where: { service: { exists: false } }, sort: 'order', limit: 20, ...pub }),
     cms.find({ collection: 'guides', where: { _status: { equals: 'published' } }, sort: '-reviewedAt', limit: 3, ...pub }),
+    cms.findGlobal({ slug: 'siteSettings', overrideAccess: false }),
   ])
   const focusService = typeof home.focus?.service === 'object' ? home.focus.service : null
   const focusPackages = focusService
@@ -36,6 +44,13 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd
+        data={[
+          organizationLd(settings),
+          legalServiceLd(home.meta?.description || home.hero.intro),
+          ...(faqs.docs.length > 0 ? [faqPageLd(faqs.docs)] : []),
+        ]}
+      />
       {/* Hero */}
       <DarkBand className="md:pt-9">
         <div className="grid items-center gap-7 md:grid-cols-2">

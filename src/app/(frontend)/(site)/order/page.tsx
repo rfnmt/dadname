@@ -6,10 +6,16 @@ import { DarkBand } from '@/components/site/DarkBand'
 import { Section } from '@/components/site/Section'
 import { Badge } from '@/components/ui/Badge'
 import { getCms } from '@/lib/payload'
+import { pageMeta } from '@/lib/seo'
 
 import { OrderForm } from './OrderForm'
 
-export const metadata: Metadata = { title: 'ثبت سفارش بررسی ملک — دادنامه', robots: { index: false } }
+// ?package= variants stay canonical to /order.
+export const metadata: Metadata = pageMeta({
+  title: 'ثبت سفارش بررسی ملک — دادنامه',
+  description: 'بسته بررسی ملک را انتخاب کنید و اطلاعات تماس بگذارید. پرداخت پس از تماس کارشناس انجام می‌شود.',
+  path: '/order',
+})
 
 type Props = { searchParams: Promise<{ package?: string }> }
 

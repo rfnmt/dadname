@@ -6,11 +6,15 @@ import { DarkBand } from '@/components/site/DarkBand'
 import { Section } from '@/components/site/Section'
 import { Badge } from '@/components/ui/Badge'
 import { getCms } from '@/lib/payload'
+import { pageMeta } from '@/lib/seo'
 import type { Package } from '@/payload-types'
 
 import { ChecklistTool } from './ChecklistTool'
 
-export const metadata: Metadata = { title: 'چک‌لیست رایگان پیش از بیعانه — دادنامه' }
+export async function generateMetadata(): Promise<Metadata> {
+  const { intro } = await (await getCms()).findGlobal({ slug: 'checklist', overrideAccess: false, depth: 0 })
+  return pageMeta({ title: 'چک‌لیست رایگان پیش از بیعانه — دادنامه', description: intro.text, path: '/checklist' })
+}
 
 const pkg = (p: number | Package | null | undefined) => (p && typeof p === 'object' ? { id: p.id, name: p.name } : null)
 

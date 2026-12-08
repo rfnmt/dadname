@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import React from 'react'
 
 import favicon from '../../../brand/logo/favicon.svg'
+import { SITE_NAME, SITE_URL } from '@/lib/seo'
 import './globals.css'
 
 // Self-hosted: Google Fonts is unreliable from inside Iran.
@@ -13,6 +14,8 @@ const vazirmatn = localFont({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
   title: 'دادنامه',
   description: 'خدمات حقوقی ملک، به زبان ساده.',
   icons: { icon: favicon.src },

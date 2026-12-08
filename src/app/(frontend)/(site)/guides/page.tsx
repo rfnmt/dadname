@@ -7,9 +7,18 @@ import { GuideCard } from '@/components/site/GuideCard'
 import { Section } from '@/components/site/Section'
 import { cx } from '@/lib/cx'
 import { getCms } from '@/lib/payload'
+import { pageMeta } from '@/lib/seo'
 import type { Service } from '@/payload-types'
 
-export const metadata: Metadata = { title: 'راهنماهای حقوقی — دادنامه' }
+export async function generateMetadata(): Promise<Metadata> {
+  const home = await (await getCms()).findGlobal({ slug: 'homePage', overrideAccess: false, depth: 0 })
+  // ?service= filters stay canonical to /guides.
+  return pageMeta({
+    title: 'راهنماهای حقوقی — دادنامه',
+    description: home.guides?.intro || 'راهنماهای حقوقی دادنامه به زبان ساده، بازبینی‌شده به دست وکیل.',
+    path: '/guides',
+  })
+}
 
 type Props = { searchParams: Promise<{ service?: string }> }
 

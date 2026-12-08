@@ -438,3 +438,39 @@ describe('order action and lead alerts', () => {
     expect(results[5]).toEqual({ status: 'error', errors: { form: expect.stringMatching(/چند دقیقه/) } })
   })
 })
+
+describe('seo', () => {
+  it('lists only indexable pages in the sitemap, each service and guide with lastmod', async () => {
+    const { buildSitemap } = await import('../lib/sitemap')
+    const { absolute } = await import('../lib/seo')
+    const map = await buildSitemap(payload)
+    const urls = map.map((e) => e.url)
+    for (const path of ['/', '/checklist', '/order', '/guides', '/services/real-estate']) expect(urls).toContain(absolute(path))
+    const published = await payload.find({ collection: 'guides', where: { _status: { equals: 'published' } }, limit: 0, pagination: false })
+    expect(published.docs.length).toBeGreaterThan(0)
+    for (const g of published.docs) expect(urls).toContain(absolute(`/guides/${g.slug}`))
+    expect(urls).not.toContain(absolute('/guides/not-approved')) // a draft from the guides tests
+    const soon = await payload.find({ collection: 'services', where: { status: { equals: 'soon' } } })
+    expect(soon.docs.length).toBeGreaterThan(0)
+    for (const s of soon.docs) expect(urls).not.toContain(absolute(`/services/${s.slug}`))
+    for (const e of map.filter((e) => /\/(services|guides)\/./.test(e.url))) expect(e.lastModified).toBeTruthy()
+  })
+
+  it('serves an editor redirect to a guide from what anonymous visitors can read', async () => {
+    const { findRedirect } = await import('../lib/redirects')
+    const guide = (await payload.find({ collection: 'guides', where: { _status: { equals: 'published' } }, limit: 1 })).docs[0]
+    await payload.create({
+      collection: 'redirects',
+      data: { from: '/راهنمای-قدیمی/', to: { type: 'reference', reference: { relationTo: 'guides', value: guide.id } } },
+    })
+    const { docs } = await payload.find({ collection: 'redirects', depth: 1, overrideAccess: false, pagination: false })
+    expect(findRedirect(`/${encodeURIComponent('راهنمای-قدیمی')}`, docs)).toBe(`/guides/${guide.slug}`)
+  })
+
+  it('does not let a lawyer add redirects', async () => {
+    const lawyer = await user('redirect-lawyer@test.local', 'lawyer')
+    await expect(
+      payload.create({ collection: 'redirects', overrideAccess: false, user: lawyer, data: { from: '/x', to: { type: 'custom', url: '/' } } }),
+    ).rejects.toThrow()
+  })
+})
