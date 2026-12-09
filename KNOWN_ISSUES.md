@@ -18,6 +18,12 @@ Entry format:
 
 ## Open
 
+### KI-16: Internal links inside guide bodies are broken (404)
+- Area: cms
+- Found: 2026-12-08, comparing dev content with the seed
+- Details: the seed's markdown-to-Lexical conversion (`src/seed/seed.ts`) stores links like `/guides/<slug>` as `%2Fguides%2F...`, so the browser resolves them relative to the page and gets a 404. Saving a guide in the admin encodes them again (`%252F...`), as in dev's published «مدارک لازم برای خرید خانه».
+- Done when: guide links store and render as `/guides/<slug>`, existing guides are repaired, and clicking one opens the guide.
+
 ### KI-2: Telegram reachability from Hamravesh is untested
 - Area: infra
 - Found: 2026-12-03, planning
