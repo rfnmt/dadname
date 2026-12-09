@@ -2,6 +2,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
 import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { seoPlugin } from '@payloadcms/plugin-seo'
+import { s3Storage } from '@payloadcms/storage-s3'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { fa } from '@payloadcms/translations/languages/fa'
 import path from 'path'
@@ -58,6 +59,23 @@ const redirects = redirectsPlugin({
   },
 })
 
+// Media files go to Hamravesh's S3-compatible object storage under S3_PREFIX/ when S3_BUCKET is set;
+// without it (local dev, tests) they stay on disk in /media. Files are still served through /api/media/file/.
+const media = s3Storage({
+  enabled: Boolean(process.env.S3_BUCKET),
+  // Keeps the plugin's `prefix` column in the schema whether or not S3 is configured, so migrations match everywhere.
+  alwaysInsertFields: true,
+  collections: { media: { prefix: process.env.S3_PREFIX || 'dadname' } },
+  bucket: process.env.S3_BUCKET || '',
+  config: {
+    endpoint: process.env.S3_ENDPOINT,
+    region: process.env.S3_REGION || 'us-east-1',
+    // Most non-AWS S3 services need bucket-in-path URLs.
+    forcePathStyle: true,
+    credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID || '', secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '' },
+  },
+})
+
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
@@ -108,6 +126,7 @@ export default buildConfig({
       })
     : undefined,
   plugins: [
+    media,
     redirects,
     async (config) => {
       const out = await seo(config)

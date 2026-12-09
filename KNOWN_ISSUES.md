@@ -42,6 +42,7 @@ Entry format:
 - Found: 2026-12-05, T-001
 - Details: the `media` collection writes to `/app/media`, which the non-root `nextjs` user cannot create and which is lost on redeploy (`Dockerfile`).
 - Done when: media uses object storage or a mounted, writable volume.
+- Update 2026-12-09: `@payloadcms/storage-s3` is wired in `src/payload.config.ts` (on when `S3_BUCKET` is set, files under `S3_PREFIX`, default `dadname/`; env vars in `.env.example`). Not yet tested against the real Hamravesh bucket: upload an image, redeploy, check it still loads, then move this to Fixed.
 
 ### KI-9: npm audit reports moderate/high issues in Payload's transitive deps
 - Area: tooling
