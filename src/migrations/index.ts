@@ -3,6 +3,7 @@ import * as migration_20261207_110730_t004_page_sections from './20261207_110730
 import * as migration_20261207_121152_t006_checklist from './20261207_121152_t006_checklist';
 import * as migration_20261207_125245_t007_lead_alerts from './20261207_125245_t007_lead_alerts';
 import * as migration_20261207_130145_t008_redirects from './20261207_130145_t008_redirects';
+import * as migration_20261209_183513_guide_cover_image from './20261209_183513_guide_cover_image';
 
 export const migrations = [
   {
@@ -28,6 +29,11 @@ export const migrations = [
   {
     up: migration_20261207_130145_t008_redirects.up,
     down: migration_20261207_130145_t008_redirects.down,
-    name: '20261207_130145_t008_redirects'
+    name: '20261207_130145_t008_redirects',
+  },
+  {
+    up: migration_20261209_183513_guide_cover_image.up,
+    down: migration_20261209_183513_guide_cover_image.down,
+    name: '20261209_183513_guide_cover_image'
   },
 ];

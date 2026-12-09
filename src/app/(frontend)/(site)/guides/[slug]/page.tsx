@@ -165,7 +165,7 @@ export default async function GuidePage({ params }: Props) {
             </div>
           </div>
           <div className="mx-auto w-full max-w-xs overflow-hidden rounded-xl shadow-md">
-            <GuideCover style={g.coverStyle} className="block w-full" />
+            <GuideCover style={g.coverStyle} image={g.coverImage} className="block w-full" />
           </div>
         </div>
       </DarkBand>

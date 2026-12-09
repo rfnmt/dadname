@@ -13,7 +13,7 @@ export function GuideCard({ guide: g }: { guide: Guide }) {
   const meta = [g.reviewedAt && `بازبینی وکیل: ${formatFaDate(g.reviewedAt)}`, g.readingMinutes && `${toFa(g.readingMinutes)} دقیقه مطالعه`]
   return (
     <Link href={`/guides/${g.slug}`} className="lift focus-ring flex flex-col overflow-hidden rounded-xl border border-line bg-bg text-ink no-underline">
-      <GuideCover style={g.coverStyle} />
+      <GuideCover style={g.coverStyle} image={g.coverImage} />
       <div className="flex flex-1 flex-col gap-2 p-5">
         {service && (
           <Badge tone={service.icon === 'home' ? 'accent' : 'neutral'} icon={serviceIcon(service.icon)} className="self-start">

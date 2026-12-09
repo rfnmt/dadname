@@ -364,6 +364,10 @@ export interface Guide {
   reviewedAt?: string | null;
   readingMinutes?: number | null;
   coverStyle: 'mortgage' | 'attorney' | 'contract' | 'generic';
+  /**
+   * نسبت ۲ به ۱ (مثلاً ۱۲۸۰×۶۴۰). اگر خالی بماند، «طرح جلد» نمایش داده می‌شود.
+   */
+  coverImage?: (number | null) | Media;
   meta?: {
     title?: string | null;
     description?: string | null;
@@ -760,6 +764,7 @@ export interface GuidesSelect<T extends boolean = true> {
   reviewedAt?: T;
   readingMinutes?: T;
   coverStyle?: T;
+  coverImage?: T;
   meta?:
     | T
     | {

@@ -87,7 +87,7 @@ export const Guides: CollectionConfig = {
     { name: 'readingMinutes', label: 'زمان مطالعه (دقیقه)', type: 'number', min: 1, admin: { position: 'sidebar' } },
     {
       name: 'coverStyle',
-      label: 'تصویر جلد',
+      label: 'طرح جلد',
       type: 'select',
       required: true,
       defaultValue: 'generic',
@@ -98,6 +98,13 @@ export const Guides: CollectionConfig = {
         { label: 'عمومی', value: 'generic' },
       ],
       admin: { position: 'sidebar' },
+    },
+    {
+      name: 'coverImage',
+      label: 'تصویر جلد',
+      type: 'upload',
+      relationTo: 'media',
+      admin: { position: 'sidebar', description: 'نسبت ۲ به ۱ (مثلاً ۱۲۸۰×۶۴۰). اگر خالی بماند، «طرح جلد» نمایش داده می‌شود.' },
     },
   ],
 }
